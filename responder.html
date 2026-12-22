@@ -313,6 +313,10 @@
     let prevView = "viewHospital";
     let gpsTimer = null;
 
+    function getCapacityMap() {
+      return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}");
+    }
+
     function haversineKm(a, b) {
       const R = 6371;
       const toRad = d => (d * Math.PI) / 180;
@@ -488,18 +492,34 @@
 
     function renderHospitals() {
       const q = document.getElementById("searchInput").value.toLowerCase();
+      const cap = getCapacityMap();
       const list = hospitals
         .filter(h => h.name.toLowerCase().includes(q))
         .sort((a, b) => a.dist - b.dist);
-      document.getElementById("hospitalList").innerHTML = list.map(h => `
-        <div class="hosp-card" onclick="selectHospital('${h.id}')">
-          <div class="hosp-name">${h.name}</div>
-          <div class="hosp-dist">${h.dist} km</div>
-        </div>
-      `).join("");
+
+      document.getElementById("hospitalList").innerHTML = list.map(h => {
+        const isFull = !!cap[h.id];
+        const badge = isFull
+          ? `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#fee2e2;color:#dc2626;">🔴 เต็ม / งดรับเคส</span>`
+          : `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#dcfce7;color:#16a34a;">🟢 พร้อมรับเคสเพิ่ม</span>`;
+        return `
+          <div class="hosp-card" style="border-color:${isFull ? '#94a3b8' : '#dc2626'};opacity:${isFull ? '0.85' : '1'};" onclick="selectHospital('${h.id}')">
+            <div>
+              <div class="hosp-name">${h.name}</div>
+              ${badge}
+            </div>
+            <div class="hosp-dist">${h.dist} km</div>
+          </div>
+        `;
+      }).join("");
     }
 
     function selectHospital(id) {
+      const cap = getCapacityMap();
+      if (cap[id]) {
+        const ok = confirm("โรงพยาบาลนี้แจ้งสถานะว่า 'เต็ม' ต้องการส่งเคสไปที่นี่ต่อหรือไม่?");
+        if (!ok) return;
+      }
       selectedHosp = hospitals.find(h => h.id === id);
       document.getElementById("selectedHospName").textContent = selectedHosp.name;
       document.getElementById("capturedAt").value = new Date().toLocaleString("th-TH");
@@ -630,6 +650,11 @@
 
     checkSession();
     setInterval(renderFeedback, 1500);
+    setInterval(() => {
+      if (!document.getElementById("viewHospital").classList.contains("hidden")) {
+        renderHospitals();
+      }
+    }, 1500);
   </script>
 </body>
 </html>

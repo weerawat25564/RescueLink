@@ -14,7 +14,7 @@
       background: #0f172a; padding: 20px;
     }
     .login-card {
-      width: 100%; max-width: 400px; background: #ffffff; border-radius: 14px; padding: 24px;
+      width: 100%; max-width: 420px; background: #ffffff; border-radius: 14px; padding: 24px;
       box-shadow: 0 20px 40px rgba(0,0,0,0.35);
     }
     .login-card h2 { margin: 0 0 6px; }
@@ -99,16 +99,27 @@
   <div id="loginWrap" class="login-wrap">
     <div class="login-card">
       <h2>🏥 เข้าสู่ระบบโรงพยาบาล</h2>
-      <p>ใช้รหัสสถานพยาบาล 9 หลัก (เช่น BA0013775) ระบบจะจำ Session อัตโนมัติ</p>
+      <p>กรอกรหัสสถานพยาบาล 9 หลัก ระบบจะระบุชื่อโรงพยาบาลอัตโนมัติ</p>
       <div class="field">
         <label>รหัสสถานพยาบาล (Username 9 หลัก)</label>
-        <input id="hcodeInput" placeholder="เช่น BA0013775" value="BA0013775" />
+        <input id="hcodeInput" placeholder="เช่น BA0013775" value="BA0013775" oninput="previewHospitalCode()" />
+        <div id="hcodePreview" style="margin-top:6px;font-size:13px;font-weight:700;color:#0f766e;"></div>
       </div>
       <div class="field">
         <label>Password</label>
         <input type="password" id="hpassInput" placeholder="ตั้งหรือกรอกรหัสผ่าน" />
       </div>
       <button class="btn btn-primary" onclick="hospitalLogin()">เข้าสู่ระบบ</button>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#475569;line-height:1.6;">
+        <strong>รหัสอ้างอิงสำหรับทดสอบ:</strong><br>
+        • <code>BA0013775</code> = โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย<br>
+        • <code>BA0013776</code> = โรงพยาบาลตำรวจ<br>
+        • <code>BA0013777</code> = โรงพยาบาลรามาธิบดี<br>
+        • <code>BA0013778</code> = โรงพยาบาลราชวิถี<br>
+        • <code>BA0013779</code> = โรงพยาบาลศิริราช<br>
+        • <code>BA0013780</code> = โรงพยาบาลพระมงกุฎเกล้า
+      </div>
     </div>
   </div>
 
@@ -133,6 +144,9 @@
         <div class="clock" id="clockText">กำลังโหลดเวลา...</div>
         <div class="header-actions">
           <span id="hospBadge" style="font-size:13px;font-weight:700;color:#0f766e;"></span>
+          <button class="btn-sound" id="capBtn" onclick="toggleCapacity()" style="background:#16a34a;border-color:#16a34a;">
+            🟢 พร้อมรับเคสเพิ่ม
+          </button>
           <button class="btn-sound" id="soundBtn" onclick="enableSound()">🔇 เปิดเสียงแจ้งเตือน</button>
           <a href="responder.html" style="font-size:13px;font-weight:700;color:#2563eb;text-decoration:none;">+ จำลองส่งเคส</a>
         </div>
@@ -181,21 +195,90 @@
 
   <script>
     const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+    const HOSPITAL_DIRECTORY = {
+      BA0013775: { id: "h1", name: "โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย" },
+      BA0013776: { id: "h2", name: "โรงพยาบาลตำรวจ" },
+      BA0013777: { id: "h3", name: "โรงพยาบาลรามาธิบดี" },
+      BA0013778: { id: "h4", name: "โรงพยาบาลราชวิถี" },
+      BA0013779: { id: "h5", name: "โรงพยาบาลศิริราช" },
+      BA0013780: { id: "h6", name: "โรงพยาบาลพระมงกุฎเกล้า" }
+    };
+
     let soundEnabled = false;
     let lastCount = 0;
+
+    function resolveHospitalByCode(hcode) {
+      const code = (hcode || "").trim().toUpperCase();
+      return HOSPITAL_DIRECTORY[code] || { id: "h1", name: "โรงพยาบาลทั่วไป (รหัสกำหนดเอง)" };
+    }
+
+    function previewHospitalCode() {
+      const code = document.getElementById("hcodeInput").value.trim().toUpperCase();
+      const box = document.getElementById("hcodePreview");
+      if (!box) return;
+      if (code.length !== 9) {
+        box.style.color = "#64748b";
+        box.textContent = "กรอกให้ครบ 9 ตัวอักษรเพื่อตรวจสอบโรงพยาบาล";
+        return;
+      }
+      const info = HOSPITAL_DIRECTORY[code];
+      if (info) {
+        box.style.color = "#0f766e";
+        box.textContent = `โรงพยาบาล: ${info.name}`;
+      } else {
+        box.style.color = "#d97706";
+        box.textContent = "ไม่พบในรายชื่อหลัก (จะผูกกับ h1 ชั่วคราว)";
+      }
+    }
+
+    function getCapacityMap() {
+      return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}");
+    }
+
+    function updateCapacityUI() {
+      const sess = JSON.parse(localStorage.getItem("rescuelink_hospital_session") || "null");
+      if (!sess) return;
+      const info = resolveHospitalByCode(sess.hcode);
+      const isFull = !!getCapacityMap()[info.id];
+      const btn = document.getElementById("capBtn");
+      if (!btn) return;
+      if (isFull) {
+        btn.textContent = "🔴 เต็ม (งดรับชั่วคราว)";
+        btn.style.background = "#dc2626";
+        btn.style.borderColor = "#dc2626";
+      } else {
+        btn.textContent = "🟢 พร้อมรับเคสเพิ่ม";
+        btn.style.background = "#16a34a";
+        btn.style.borderColor = "#16a34a";
+      }
+    }
+
+    function toggleCapacity() {
+      const sess = JSON.parse(localStorage.getItem("rescuelink_hospital_session") || "null");
+      if (!sess) return;
+      const info = resolveHospitalByCode(sess.hcode);
+      const map = getCapacityMap();
+      map[info.id] = !map[info.id];
+      localStorage.setItem("rescuelink_hospital_capacity", JSON.stringify(map));
+      updateCapacityUI();
+    }
 
     function checkHospitalSession() {
       const sess = JSON.parse(localStorage.getItem("rescuelink_hospital_session") || "null");
       if (sess && sess.hcode) {
+        const info = resolveHospitalByCode(sess.hcode);
         localStorage.setItem("rescuelink_device_role", "hospital");
         document.getElementById("loginWrap").classList.add("hidden");
         document.getElementById("appShell").classList.remove("hidden");
-        document.getElementById("hospBadge").textContent = `รหัส รพ.: ${sess.hcode}`;
-        document.getElementById("hospSessionText").textContent = `รหัสสถานพยาบาล 9 หลัก: ${sess.hcode} (จดจำ Session ถาวร)`;
+        document.getElementById("hospBadge").textContent = `${info.name} (${sess.hcode})`;
+        document.getElementById("hospSessionText").textContent =
+          `โรงพยาบาล: ${info.name} | รหัส 9 หลัก: ${sess.hcode} (จดจำ Session ถาวร)`;
+        updateCapacityUI();
         renderBoard();
       } else {
         document.getElementById("loginWrap").classList.remove("hidden");
         document.getElementById("appShell").classList.add("hidden");
+        previewHospitalCode();
       }
     }
 
@@ -206,7 +289,11 @@
         alert("กรุณากรอกรหัสสถานพยาบาล 9 หลัก (เช่น BA0013775) และ password");
         return;
       }
-      localStorage.setItem("rescuelink_hospital_session", JSON.stringify({ hcode, loggedInAt: Date.now() }));
+      const info = resolveHospitalByCode(hcode);
+      localStorage.setItem(
+        "rescuelink_hospital_session",
+        JSON.stringify({ hcode, hospitalId: info.id, hospitalName: info.name, loggedInAt: Date.now() })
+      );
       localStorage.setItem("rescuelink_device_role", "hospital");
       checkHospitalSession();
     }
@@ -404,8 +491,13 @@
     setInterval(updateClock, 1000);
     checkHospitalSession();
     setInterval(() => {
-      if (!document.getElementById("appShell").classList.contains("hidden") && !document.getElementById("tab-home").classList.contains("hidden")) {
+      if (document.getElementById("appShell").classList.contains("hidden")) return;
+      updateCapacityUI();
+      if (!document.getElementById("tab-home").classList.contains("hidden")) {
         renderBoard();
+      }
+      if (!document.getElementById("tab-otp").classList.contains("hidden")) {
+        renderOtpRequests();
       }
     }, 1500);
   </script>

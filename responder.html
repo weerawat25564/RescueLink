@@ -324,27 +324,49 @@
       return 2 * R * Math.asin(Math.sqrt(h));
     }
 
-    function updateGpsEta(manual = false) {
+    async function updateGpsEta(manual = false) {
       const gpsNote = document.getElementById("gpsStatus");
       if (!selectedHosp || !hospitalCoords[selectedHosp.id]) return;
       if (!navigator.geolocation) {
         if (gpsNote) gpsNote.textContent = "GPS: เบราว์เซอร์ไม่รองรับ Geolocation (ใช้ค่า ETA เดิม)";
         return;
       }
-      if (gpsNote && manual) gpsNote.textContent = "GPS: กำลังดึงพิกัด...";
+      if (gpsNote && manual) gpsNote.textContent = "GPS: กำลังดึงพิกัดและคำนวณเส้นทาง...";
 
       navigator.geolocation.getCurrentPosition(
-        pos => {
+        async pos => {
           const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           const dest = hospitalCoords[selectedHosp.id];
-          const roadKm = haversineKm(origin, dest) * 1.35;
-          const etaMin = Math.max(1, Math.round((roadKm / 50) * 60));
+          const fallbackKm = haversineKm(origin, dest) * 1.45;
+          const fallbackMin = Math.max(1, Math.round((fallbackKm / 30) * 60));
+
+          let km = fallbackKm;
+          let etaMin = fallbackMin;
+          let source = "Haversine สำรอง";
+
+          if (netMode === 0) {
+            try {
+              const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=false`;
+              const controller = new AbortController();
+              const timer = setTimeout(() => controller.abort(), 4000);
+              const res = await fetch(url, { signal: controller.signal });
+              clearTimeout(timer);
+              const data = await res.json();
+              const route = data?.routes?.[0];
+              if (route && route.distance && route.duration) {
+                km = route.distance / 1000;
+                etaMin = Math.max(1, Math.round((route.duration / 60) * 1.2));
+                source = "OSRM ถนนจริง";
+              }
+            } catch (_) {
+              // ใช้ค่า Haversine สำรองต่ออัตโนมัติ
+            }
+          }
+
           document.getElementById("eta").value = etaMin;
           document.getElementById("travelStatus").value =
-            `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (~${roadKm.toFixed(1)} km)`;
-          if (gpsNote) {
-            gpsNote.textContent = `GPS: ประเมิน ~${roadKm.toFixed(1)} km → ${etaMin} นาที (เฉลี่ย 50 km/h)`;
-          }
+            `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (${km.toFixed(1)} km • ${source})`;
+          if (gpsNote) gpsNote.textContent = `GPS: ~${km.toFixed(1)} km → ${etaMin} นาที (${source})`;
         },
         err => {
           const reason = err && err.code === 1 ? "ถูกบล็อกสิทธิ์ Location" : "สัญญาณ GPS ไม่ออก/หมดเวลา";

@@ -187,6 +187,7 @@
     function checkHospitalSession() {
       const sess = JSON.parse(localStorage.getItem("rescuelink_hospital_session") || "null");
       if (sess && sess.hcode) {
+        localStorage.setItem("rescuelink_device_role", "hospital");
         document.getElementById("loginWrap").classList.add("hidden");
         document.getElementById("appShell").classList.remove("hidden");
         document.getElementById("hospBadge").textContent = `รหัส รพ.: ${sess.hcode}`;
@@ -206,12 +207,14 @@
         return;
       }
       localStorage.setItem("rescuelink_hospital_session", JSON.stringify({ hcode, loggedInAt: Date.now() }));
+      localStorage.setItem("rescuelink_device_role", "hospital");
       checkHospitalSession();
     }
 
     function hospitalLogout() {
       localStorage.removeItem("rescuelink_hospital_session");
-      checkHospitalSession();
+      localStorage.removeItem("rescuelink_device_role");
+      window.location.replace("index.html?choose=1");
     }
 
     function updateClock() {

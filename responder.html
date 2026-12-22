@@ -91,6 +91,7 @@
       margin-top: 6px; padding: 6px 10px; font-size: 13px;
       border: 1px solid #64748b; background: #f1f5f9; border-radius: 6px; cursor: pointer;
     }
+    .gps-note { margin-top: 4px; font-size: 12px; color: #475569; }
     .alert-box {
       padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; font-weight: 600;
       background: #dcfce7; color: #166534; border: 1px solid #86efac;
@@ -254,6 +255,8 @@
     <div class="field">
       <label>13. เวลาประมาณการถึงโรงพยาบาล (ETA นาที)</label>
       <input type="number" id="eta" value="5" />
+      <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จาก GPS</button>
+      <div class="gps-note" id="gpsStatus">GPS: รอคำนวณตามโรงพยาบาลที่เลือก</div>
     </div>
     <div class="field">
       <label>14. ตำแหน่งหรือสถานะการเดินทางของรถพยาบาล</label>
@@ -292,6 +295,15 @@
       { id: "h6", name: "โรงพยาบาลพระมงกุฎเกล้า", dist: 5.2 }
     ];
 
+    const hospitalCoords = {
+      h1: { lat: 13.7324, lng: 100.5356 },
+      h2: { lat: 13.7438, lng: 100.5382 },
+      h3: { lat: 13.7655, lng: 100.5269 },
+      h4: { lat: 13.7647, lng: 100.5359 },
+      h5: { lat: 13.7589, lng: 100.4859 },
+      h6: { lat: 13.7681, lng: 100.5349 }
+    };
+
     let selectedHosp = null;
     let selectedTriage = null;
     let unknownCount = 1;
@@ -299,6 +311,48 @@
     let activeCaseId = null;
     let activeCaseCode = null;
     let prevView = "viewHospital";
+    let gpsTimer = null;
+
+    function haversineKm(a, b) {
+      const R = 6371;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    function updateGpsEta(manual = false) {
+      const gpsNote = document.getElementById("gpsStatus");
+      if (!selectedHosp || !hospitalCoords[selectedHosp.id]) return;
+      if (!navigator.geolocation) {
+        if (gpsNote) gpsNote.textContent = "GPS: เบราว์เซอร์ไม่รองรับ Geolocation (ใช้ค่า ETA เดิม)";
+        return;
+      }
+      if (gpsNote && manual) gpsNote.textContent = "GPS: กำลังดึงพิกัด...";
+
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          const dest = hospitalCoords[selectedHosp.id];
+          const roadKm = haversineKm(origin, dest) * 1.35;
+          const etaMin = Math.max(1, Math.round((roadKm / 50) * 60));
+          document.getElementById("eta").value = etaMin;
+          document.getElementById("travelStatus").value =
+            `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (~${roadKm.toFixed(1)} km)`;
+          if (gpsNote) {
+            gpsNote.textContent = `GPS: ประเมิน ~${roadKm.toFixed(1)} km → ${etaMin} นาที (เฉลี่ย 50 km/h)`;
+          }
+        },
+        err => {
+          const reason = err && err.code === 1 ? "ถูกบล็อกสิทธิ์ Location" : "สัญญาณ GPS ไม่ออก/หมดเวลา";
+          if (gpsNote) gpsNote.textContent = `GPS: ${reason} — คงค่า ETA เดิมไว้และส่งเคสได้ปกติ`;
+        },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
+      );
+    }
 
     function generateCaseCode(existingCases) {
       const now = new Date();
@@ -431,9 +485,13 @@
       hideAllViews();
       document.getElementById("viewForm").classList.remove("hidden");
       renderFeedback();
+      updateGpsEta(false);
+      clearInterval(gpsTimer);
+      gpsTimer = setInterval(() => updateGpsEta(false), 15000);
     }
 
     function showHospitalView() {
+      clearInterval(gpsTimer);
       renderHospitals();
       hideAllViews();
       document.getElementById("viewHospital").classList.remove("hidden");
@@ -466,6 +524,7 @@
         return;
       }
 
+      updateGpsEta(false);
       const nowStr = new Date().toLocaleString("th-TH");
       document.getElementById("capturedAt").value = nowStr;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");

@@ -9,7 +9,6 @@
     body { margin: 0; display: flex; min-height: 100vh; background: #f1f5f9; color: #0f172a; }
     .hidden { display: none !important; }
 
-    /* Login */
     .login-wrap {
       width: 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center;
       background: #0f172a; padding: 20px;
@@ -26,7 +25,6 @@
       width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
     }
 
-    /* App Shell */
     .app-shell { display: flex; width: 100%; min-height: 100vh; }
     .sidebar {
       width: 86px; background: #ffffff; border-right: 2px solid #0f766e;
@@ -54,7 +52,6 @@
     }
     .content { padding: 18px 20px; }
 
-    /* Triage Cards */
     .case-card {
       border-radius: 12px; padding: 16px 20px; margin-bottom: 12px;
       display: flex; justify-content: space-between; align-items: center; gap: 16px;
@@ -72,12 +69,16 @@
       to   { outline: 4px solid #ffffff; transform: scale(1.01); }
     }
 
+    .case-code {
+      display: inline-block; font-size: 12px; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+      background: rgba(15, 23, 42, 0.16);
+    }
     .case-name { font-size: 24px; font-weight: 800; line-height: 1.2; }
     .case-sub { font-size: 15px; opacity: 0.92; margin-top: 4px; }
     .case-eta { font-size: 32px; font-weight: 900; text-align: right; white-space: nowrap; }
     .case-eta small { display: block; font-size: 13px; font-weight: 700; }
 
-    /* Detail Panel */
     .panel {
       background: #fff; border-radius: 12px; padding: 18px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.06); max-width: 860px;
@@ -95,7 +96,6 @@
   </style>
 </head>
 <body>
-  <!-- หน้า Login สถานพยาบาล (ครั้งแรกเท่านั้น) -->
   <div id="loginWrap" class="login-wrap">
     <div class="login-card">
       <h2>🏥 เข้าสู่ระบบโรงพยาบาล</h2>
@@ -112,7 +112,6 @@
     </div>
   </div>
 
-  <!-- หน้าหลัก Dashboard -->
   <div id="appShell" class="app-shell hidden">
     <aside class="sidebar">
       <button class="nav-btn active" id="nav-home" onclick="switchTab('home')">
@@ -278,9 +277,11 @@
 
       box.innerHTML = cases.map(c => {
         const needAck = !c.acked;
+        const codeText = c.caseCode || `CASE-${c.id.slice(-4)}`;
         return `
           <div class="case-card t${c.triage || 5} ${needAck ? "blink" : ""}" onclick="openDetail('${c.id}')">
             <div>
+              <div class="case-code">เลขเคส: ${codeText}</div>
               <div class="case-name">${c.patientName}</div>
               <div class="case-sub">${c.incident} • ${c.travelStatus || "กำลังเดินทาง"} • ${c.transport || "Online-Cloud"} ${needAck ? "• รอรับทราบ" : ""}</div>
             </div>
@@ -294,12 +295,16 @@
       const c = getCases().find(x => x.id === id);
       if (!c) return;
 
+      const codeText = c.caseCode || `CASE-${c.id.slice(-4)}`;
       const msgs = (c.messages || []).map(m => `<div class="msg-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("");
       const timeline = (c.timeline || []).map(t => `<div class="timeline-item"><strong>${t.time}</strong> — Triage ${t.triage} | Vitals: ${t.vitals || "-"} | LOC: ${t.loc || "-"} (${t.transport || "-"})</div>`).join("");
 
       document.getElementById("detailBox").innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h2 style="margin:0;">${c.patientName}</h2>
+          <div>
+            <div class="case-code" style="margin-bottom:4px;">เลขเคส: ${codeText}</div>
+            <h2 style="margin:0;">${c.patientName}</h2>
+          </div>
           <button class="btn btn-back" onclick="switchTab('home')">← กลับหน้า Home</button>
         </div>
         <p><strong>เหตุการณ์:</strong> ${c.incident} | <strong>ปลายทาง:</strong> ${c.hospital || "-"} | <strong>ETA:</strong> ${c.eta} นาที</p>
@@ -371,7 +376,7 @@
     function renderHistory() {
       const list = getCases().filter(c => c.status === "completed");
       document.getElementById("historyList").innerHTML = list.length
-        ? list.map(c => `<div class="msg-item"><strong>${c.patientName}</strong> — ${c.incident} (ยืนยันรับตัวแล้ว)</div>`).join("")
+        ? list.map(c => `<div class="msg-item"><strong>[${c.caseCode || `CASE-${c.id.slice(-4)}`}] ${c.patientName}</strong> — ${c.incident} (ยืนยันรับตัวแล้ว)</div>`).join("")
         : "<p>ยังไม่มีเคสในประวัติ</p>";
     }
     function renderOtpRequests() {

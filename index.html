@@ -41,14 +41,44 @@
     .btn:active { transform: scale(0.98); }
     .btn-responder { background: #dc2626; color: #fff; }
     .btn-hospital { background: #2563eb; color: #fff; }
+    .status { font-size: 13px; color: #94a3b8; margin-top: 8px; }
   </style>
 </head>
 <body>
-  <div class="card">
+  <div class="card" id="chooserCard">
     <h1>RescueLink</h1>
     <p>ระบบส่ง-รับข้อมูลผู้ป่วยฉุกเฉินแบบเรียลไทม์<br>(Hybrid Cloud + Radio Gateway)</p>
     <a class="btn btn-responder" href="responder.html">🚑 เข้าใช้งานฝั่งกู้ภัย / รถพยาบาล</a>
     <a class="btn btn-hospital" href="hospital.html">🏥 เข้าใช้งานฝั่งโรงพยาบาล (Dashboard)</a>
+    <div class="status" id="statusText">กำลังตรวจสอบ Session ของเครื่องนี้...</div>
   </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("choose") === "1") {
+        document.getElementById("statusText").textContent = "โหมดเลือกฝั่งด้วยตนเอง";
+        return;
+      }
+
+      const responderSession = JSON.parse(localStorage.getItem("rescuelink_responder_session") || "null");
+      const hospitalSession = JSON.parse(localStorage.getItem("rescuelink_hospital_session") || "null");
+
+      if (responderSession && responderSession.verified) {
+        localStorage.setItem("rescuelink_device_role", "responder");
+        window.location.replace("responder.html");
+        return;
+      }
+
+      if (hospitalSession && hospitalSession.hcode) {
+        localStorage.setItem("rescuelink_device_role", "hospital");
+        window.location.replace("hospital.html");
+        return;
+      }
+
+      localStorage.removeItem("rescuelink_device_role");
+      document.getElementById("statusText").textContent = "เลือกฝั่งเพื่อเข้าสู่ระบบครั้งแรก เครื่องนี้จะจำฝั่งให้อัตโนมัติ";
+    })();
+  </script>
 </body>
 </html>

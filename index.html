@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RescueLink — ระบบส่ง-รับข้อมูลผู้ป่วยฉุกเฉิน</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; color: #f97316; }
+    p { margin: 0 0 24px; color: #cbd5e1; font-size: 14px; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 16px;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-responder { background: #dc2626; color: #fff; }
+    .btn-hospital { background: #2563eb; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>RescueLink</h1>
+    <p>ระบบส่ง-รับข้อมูลผู้ป่วยฉุกเฉินแบบเรียลไทม์<br>(Hybrid Cloud + Radio Gateway)</p>
+    <a class="btn btn-responder" href="responder.html">🚑 เข้าใช้งานฝั่งกู้ภัย / รถพยาบาล</a>
+    <a class="btn btn-hospital" href="hospital.html">🏥 เข้าใช้งานฝั่งโรงพยาบาล (Dashboard)</a>
+  </div>
+</body>
+</html>

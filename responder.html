@@ -331,6 +331,7 @@
     function checkSession() {
       const session = JSON.parse(localStorage.getItem("rescuelink_responder_session") || "null");
       if (session && session.verified) {
+        localStorage.setItem("rescuelink_device_role", "responder");
         document.getElementById("userLabel").textContent = `• ${session.username}`;
         document.getElementById("sessionInfo").textContent = `ผู้ใช้งาน: ${session.username} | สถานะ: ยืนยัน OTP แล้ว (Auto-login ถาวร)`;
         showHospitalView();
@@ -377,6 +378,7 @@
       users.push({ username: found.username, cid: found.cid, password: found.password });
       localStorage.setItem("rescuelink_responder_users", JSON.stringify(users));
       localStorage.setItem("rescuelink_responder_session", JSON.stringify({ username: u, verified: true }));
+      localStorage.setItem("rescuelink_device_role", "responder");
       checkSession();
     }
 
@@ -387,6 +389,7 @@
       const ok = users.find(x => x.username === u && x.password === p);
       if (!ok) { alert("ข้อมูลเข้าสู่ระบบไม่ถูกต้อง"); return; }
       localStorage.setItem("rescuelink_responder_session", JSON.stringify({ username: u, verified: true }));
+      localStorage.setItem("rescuelink_device_role", "responder");
       checkSession();
     }
 
@@ -403,7 +406,8 @@
 
     function logoutResponder() {
       localStorage.removeItem("rescuelink_responder_session");
-      checkSession();
+      localStorage.removeItem("rescuelink_device_role");
+      window.location.replace("index.html?choose=1");
     }
 
     function renderHospitals() {

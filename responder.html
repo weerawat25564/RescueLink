@@ -1,519 +1,410 @@
-<!DOCTYPE html>
+      <!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RescueLink — ฝั่งกู้ภัย / รถพยาบาล</title>
+  <title>RescueLink — โรงพยาบาล Dashboard</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f8fafc; color: #0f172a; padding-bottom: 48px; }
-    .topbar {
-      background: #0f172a; color: #fff; padding: 12px 16px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      position: sticky; top: 0; z-index: 20;
-    }
-    .topbar-right { display: flex; gap: 8px; align-items: center; }
-    .net-badge {
-      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
-      background: #16a34a; color: #fff; cursor: pointer; border: none;
-    }
-    .net-offline { background: #ea580c; }
-    .net-no-signal { background: #dc2626; }
-    .btn-mini {
-      background: #334155; color: #fff; border: none; border-radius: 8px;
-      padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .container { max-width: 580px; margin: 0 auto; padding: 16px; }
-    .card-box {
-      background: #fff; border: 1px solid #cbd5e1; border-radius: 12px;
-      padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 14px;
-    }
-    .hidden { display: none; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .tab-btn {
-      padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;
-      background: #f1f5f9; font-weight: 700; cursor: pointer;
-    }
-    .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    body { margin: 0; display: flex; min-height: 100vh; background: #f1f5f9; color: #0f172a; }
+    .hidden { display: none !important; }
 
-    /* Hospital Selection */
-    .search-box {
-      width: 100%; padding: 12px 14px; font-size: 16px;
-      border: 2px solid #2563eb; border-radius: 10px; margin-bottom: 14px;
+    .login-wrap {
+      width: 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #0f172a; padding: 20px;
     }
-    .hosp-card {
-      background: #fff; border: 2px solid #dc2626; border-radius: 10px;
-      padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
-      display: flex; justify-content: space-between; align-items: flex-start;
+    .login-card {
+      width: 100%; max-width: 400px; background: #ffffff; border-radius: 14px; padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
     }
-    .hosp-card:hover { background: #fef2f2; }
-    .hosp-name { font-size: 16px; font-weight: 700; color: #0f172a; }
-    .hosp-dist { font-size: 14px; font-weight: 700; color: #dc2626; white-space: nowrap; margin-left: 10px; }
-
-    /* Form */
-    .selected-hosp {
-      background: #e0f2fe; border-left: 4px solid #0284c7;
-      padding: 10px 12px; border-radius: 8px; margin-bottom: 14px;
-      display: flex; justify-content: space-between; align-items: center; font-size: 14px;
-    }
-    .btn-link { background: none; border: none; color: #0284c7; font-weight: 700; cursor: pointer; }
+    .login-card h2 { margin: 0 0 6px; }
+    .login-card p { margin: 0 0 16px; color: #475569; font-size: 13px; }
     .field { margin-bottom: 12px; }
-    label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-    .req { color: #991b1b; font-weight: 800; }
-    .imp { color: #dc2626; font-weight: 800; }
+    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
     input, select, textarea {
-      width: 100%; padding: 10px; font-size: 15px;
-      border: 1px solid #cbd5e1; border-radius: 8px; background: #fff;
+      width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
     }
-    .triage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .triage-btn {
-      padding: 10px 4px; border-radius: 8px; border: 2px solid transparent;
-      font-weight: 700; font-size: 12px; cursor: pointer; text-align: center;
+
+    .app-shell { display: flex; width: 100%; min-height: 100vh; }
+    .sidebar {
+      width: 86px; background: #ffffff; border-right: 2px solid #0f766e;
+      display: flex; flex-direction: column; align-items: center; padding-top: 16px; gap: 14px;
+      flex-shrink: 0;
     }
-    .triage-btn.active { border-color: #0f172a; transform: scale(1.03); }
-    .t1 { background: #dc2626; color: #fff; }
-    .t2 { background: #ea580c; color: #fff; }
-    .t3 { background: #facc15; color: #000; }
-    .t4 { background: #16a34a; color: #fff; }
-    .t5 { background: #ffffff; color: #000; border-color: #cbd5e1; }
-    .btn-primary {
-      width: 100%; padding: 14px; background: #dc2626; color: #fff;
-      border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer;
+    .nav-btn {
+      width: 70px; border: none; background: transparent; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 8px 4px; border-radius: 10px; color: #334155; font-size: 12px; font-weight: 700;
     }
-    .btn-secondary {
-      width: 100%; padding: 12px; background: #1e293b; color: #fff;
-      border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px;
+    .nav-btn.active { background: #ffedd5; color: #c2410c; }
+    .nav-icon { font-size: 22px; }
+
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .header {
+      background: #ffffff; padding: 14px 20px; border-bottom: 4px solid #f97316;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
     }
-    .btn-small {
-      margin-top: 6px; padding: 6px 10px; font-size: 13px;
-      border: 1px solid #64748b; background: #f1f5f9; border-radius: 6px; cursor: pointer;
+    .clock { font-size: 20px; font-weight: 800; }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn-sound {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid #0f172a;
+      background: #0f172a; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px;
     }
-    .alert-box {
-      padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; font-weight: 600;
-      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+    .content { padding: 18px 20px; }
+
+    .case-card {
+      border-radius: 12px; padding: 16px 20px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      cursor: pointer; border: 3px solid #1d4ed8; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
     }
-    .feedback-box {
-      background: #fff7ed; border: 2px solid #f97316; border-radius: 10px;
-      padding: 12px; margin-top: 14px;
+    .t1 { background: #dc2626; color: #ffffff; }
+    .t2 { background: #ea580c; color: #ffffff; }
+    .t3 { background: #facc15; color: #000000; }
+    .t4 { background: #16a34a; color: #ffffff; }
+    .t5 { background: #ffffff; color: #000000; border-color: #94a3b8; }
+
+    .blink { animation: blinkBorder 0.7s infinite alternate; }
+    @keyframes blinkBorder {
+      from { outline: 4px solid #f97316; transform: scale(1); }
+      to   { outline: 4px solid #ffffff; transform: scale(1.01); }
     }
-    .feedback-item {
-      background: #fff; border-left: 4px solid #dc2626; padding: 8px 10px;
-      margin-top: 8px; border-radius: 6px; font-size: 13px;
+
+    .case-code {
+      display: inline-block; font-size: 12px; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+      background: rgba(15, 23, 42, 0.16);
     }
+    .case-name { font-size: 24px; font-weight: 800; line-height: 1.2; }
+    .case-sub { font-size: 15px; opacity: 0.92; margin-top: 4px; }
+    .case-eta { font-size: 32px; font-weight: 900; text-align: right; white-space: nowrap; }
+    .case-eta small { display: block; font-size: 13px; font-weight: 700; }
+
+    .panel {
+      background: #fff; border-radius: 12px; padding: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06); max-width: 860px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-primary { width: 100%; background: #2563eb; color: #fff; }
+    .btn-ack { background: #f97316; color: #fff; }
+    .btn-adv { background: #2563eb; color: #fff; }
+    .btn-div { background: #d97706; color: #fff; }
+    .btn-done { background: #16a34a; color: #fff; }
+    .btn-back { background: #e2e8f0; color: #0f172a; }
+    .msg-item { background: #f8fafc; border-left: 4px solid #2563eb; padding: 8px 12px; margin-top: 8px; border-radius: 6px; font-size: 13px; }
+    .timeline-item { background: #fff7ed; border-left: 4px solid #f97316; padding: 8px 12px; margin-top: 6px; border-radius: 6px; font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div style="font-weight:800;">🚑 RescueLink กู้ภัย <span id="userLabel" style="font-size:12px;opacity:.85;"></span></div>
-    <div class="topbar-right">
-      <button id="netBadge" class="net-badge" onclick="cycleNetwork()">Online - Cloud</button>
-      <button class="btn-mini" onclick="toggleSettings()">ตั้งค่า</button>
+  <div id="loginWrap" class="login-wrap">
+    <div class="login-card">
+      <h2>🏥 เข้าสู่ระบบโรงพยาบาล</h2>
+      <p>ใช้รหัสสถานพยาบาล 9 หลัก (เช่น BA0013775) ระบบจะจำ Session อัตโนมัติ</p>
+      <div class="field">
+        <label>รหัสสถานพยาบาล (Username 9 หลัก)</label>
+        <input id="hcodeInput" placeholder="เช่น BA0013775" value="BA0013775" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="hpassInput" placeholder="ตั้งหรือกรอกรหัสผ่าน" />
+      </div>
+      <button class="btn btn-primary" onclick="hospitalLogin()">เข้าสู่ระบบ</button>
     </div>
   </div>
 
-  <!-- หน้า 0: ลงทะเบียน / ยืนยัน OTP / เข้าสู่ระบบ (ครั้งแรกเท่านั้น) -->
-  <div id="viewAuth" class="container">
-    <div class="card-box">
-      <h2 style="margin:0 0 6px;">ยืนยันตัวตนเจ้าหน้าที่กู้ภัย</h2>
-      <p style="margin:0 0 14px;color:#475569;font-size:13px;">
-        ลงทะเบียนครั้งแรกด้วยเลขบัตร 13 หลัก และนำรหัส OTP ที่รับจากโรงพยาบาลมายืนยัน ระบบจะจำ Session ถาวร
-      </p>
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <button class="nav-btn active" id="nav-home" onclick="switchTab('home')">
+        <span class="nav-icon">🏠</span><span>Home</span>
+      </button>
+      <button class="nav-btn" id="nav-history" onclick="switchTab('history')">
+        <span class="nav-icon">🕒</span><span>ประวัติ</span>
+      </button>
+      <button class="nav-btn" id="nav-otp" onclick="switchTab('otp')">
+        <span class="nav-icon">🔐</span><span>อนุมัติ OTP</span>
+      </button>
+      <button class="nav-btn" id="nav-settings" onclick="switchTab('settings')">
+        <span class="nav-icon">⚙️</span><span>ตั้งค่า</span>
+      </button>
+    </aside>
 
-      <div class="tabs">
-        <button class="tab-btn active" id="tabRegister" onclick="switchAuthTab('register')">ลงทะเบียน + OTP</button>
-        <button class="tab-btn" id="tabLogin" onclick="switchAuthTab('login')">เข้าสู่ระบบ</button>
-      </div>
+    <div class="main">
+      <header class="header">
+        <div class="clock" id="clockText">กำลังโหลดเวลา...</div>
+        <div class="header-actions">
+          <span id="hospBadge" style="font-size:13px;font-weight:700;color:#0f766e;"></span>
+          <button class="btn-sound" id="soundBtn" onclick="enableSound()">🔇 เปิดเสียงแจ้งเตือน</button>
+          <a href="responder.html" style="font-size:13px;font-weight:700;color:#2563eb;text-decoration:none;">+ จำลองส่งเคส</a>
+        </div>
+      </header>
 
-      <div id="formRegister">
-        <div class="field">
-          <label>Username <span class="req">(ต้องระบุ)</span></label>
-          <input id="regUser" placeholder="เช่น rescue_bkk01" />
-        </div>
-        <div class="field">
-          <label>เลขประจำตัวบัตรประชาชน (13 หลัก) <span class="req">(ต้องระบุ)</span></label>
-          <input id="regCid" maxlength="13" placeholder="1234567890123" />
-        </div>
-        <div class="field">
-          <label>Password <span class="req">(ต้องระบุ)</span></label>
-          <input type="password" id="regPass" placeholder="ตั้งรหัสผ่าน" />
-        </div>
-        <button class="btn-secondary" onclick="requestOtp()">1. ส่งคำขอ OTP ไปยังโรงพยาบาล</button>
+      <section class="content" id="tab-home">
+        <div id="boardList"></div>
+      </section>
 
-        <div id="otpStep" class="hidden" style="margin-top:12px;">
-          <div class="field">
-            <label>รหัส OTP 6 หลัก (รับจากเจ้าหน้าที่โรงพยาบาล)</label>
-            <input id="regOtp" maxlength="6" placeholder="กรอกรหัส OTP" />
+      <section class="content hidden" id="tab-detail">
+        <div class="panel" id="detailBox"></div>
+      </section>
+
+      <section class="content hidden" id="tab-history">
+        <div class="panel">
+          <h3>ประวัติเคสที่รับตัวผู้ป่วยแล้ว</h3>
+          <div id="historyList"></div>
+        </div>
+      </section>
+
+      <section class="content hidden" id="tab-otp">
+        <div class="panel">
+          <h3>คำขอลงทะเบียนและอนุมัติ OTP เจ้าหน้าที่กู้ภัย</h3>
+          <p style="color:#475569;font-size:14px;">ตรวจสอบตัวตนเจ้าหน้าที่ที่มาแสดงตัว แล้วแจ้งรหัส OTP เพื่อให้นำไปกรอกยืนยัน</p>
+          <div id="otpRequestsList"></div>
+          <hr style="margin:16px 0;border:0;border-top:1px solid #e2e8f0;" />
+          <h4>ออกรหัส OTP แบบกำหนดเอง</h4>
+          <div class="row">
+            <input id="otpUser" placeholder="Username กู้ภัย" style="max-width:200px;" />
+            <input id="otpCid" placeholder="เลขบัตร 13 หลัก" maxlength="13" style="max-width:220px;" />
+            <button class="btn btn-adv" onclick="issueManualOtp()">ออกรหัส OTP</button>
           </div>
-          <button class="btn-primary" onclick="verifyAndLogin()">2. ยืนยัน OTP และเข้าใช้งานถาวร</button>
+          <div id="otpManualList" style="margin-top:10px;"></div>
         </div>
-      </div>
+      </section>
 
-      <div id="formLogin" class="hidden">
-        <div class="field">
-          <label>Username</label>
-          <input id="loginUser" placeholder="username ที่ลงทะเบียนไว้" />
+      <section class="content hidden" id="tab-settings">
+        <div class="panel">
+          <h3>ตั้งค่าสถานพยาบาล</h3>
+          <p id="hospSessionText">รหัสสถานพยาบาล: -</p>
+          <button class="btn btn-back" onclick="hospitalLogout()">ออกจากระบบ (Log out)</button>
         </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="loginPass" placeholder="รหัสผ่าน" />
-        </div>
-        <button class="btn-primary" onclick="loginExisting()">เข้าสู่ระบบ</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- หน้าตั้งค่า (สำหรับ Log out เปลี่ยนเครื่อง) -->
-  <div id="viewSettings" class="container hidden">
-    <div class="card-box">
-      <h3 style="margin:0 0 8px;">ตั้งค่าบัญชีเจ้าหน้าที่</h3>
-      <p id="sessionInfo" style="font-size:14px;color:#334155;"></p>
-      <button class="btn-secondary" onclick="logoutResponder()">ออกจากระบบ (Log out)</button>
-      <button class="btn-small" style="margin-top:10px;" onclick="closeSettings()">← กลับไปหน้าใช้งาน</button>
-    </div>
-  </div>
-
-  <!-- หน้า 1: เลือกโรงพยาบาลปลายทาง -->
-  <div id="viewHospital" class="container hidden">
-    <input type="text" id="searchInput" class="search-box" placeholder="🔍 ค้นหา" oninput="renderHospitals()" />
-    <div id="hospitalList"></div>
-  </div>
-
-  <!-- หน้า 2: ฟอร์มผู้ป่วยและติดตามเคส -->
-  <div id="viewForm" class="container hidden">
-    <div class="selected-hosp">
-      <div>ปลายทาง: <strong id="selectedHospName">-</strong></div>
-      <button class="btn-link" onclick="showHospitalView()">เปลี่ยนโรงพยาบาลปลายทาง</button>
-    </div>
-
-    <div class="field">
-      <label>1. ชื่อ-นามสกุลผู้ป่วย <span class="req">(ต้องระบุ)</span></label>
-      <input type="text" id="patientName" placeholder="กรอกชื่อ-นามสกุล หรือกดไม่ทราบชื่อ" />
-      <button type="button" class="btn-small" onclick="setUnknownName()">ไม่ทราบชื่อ</button>
-    </div>
-
-    <div class="field">
-      <label>2. อุบัติเหตุ / เหตุที่เกิดขึ้น <span class="req">(ต้องระบุ)</span></label>
-      <input type="text" id="incident" placeholder="เช่น รถชน, เป็นลม" />
-    </div>
-
-    <div class="field">
-      <label>3. ระดับความวิกฤตเบื้องต้น (Triage 5 ระดับสี) <span class="req">(ต้องระบุ)</span></label>
-      <div class="triage-grid">
-        <button type="button" class="triage-btn t1" onclick="selectTriage(1, this)">1 แดง<br>วิกฤต</button>
-        <button type="button" class="triage-btn t2" onclick="selectTriage(2, this)">2 ส้ม<br>ฉุกเฉินมาก</button>
-        <button type="button" class="triage-btn t3" onclick="selectTriage(3, this)">3 เหลือง<br>ฉุกเฉิน</button>
-        <button type="button" class="triage-btn t4" onclick="selectTriage(4, this)">4 เขียว<br>ไม่รุนแรง</button>
-        <button type="button" class="triage-btn t5" onclick="selectTriage(5, this)">5 ขาว<br>ทั่วไป</button>
-      </div>
-    </div>
-
-    <hr style="margin:16px 0;border:0;border-top:1px solid #cbd5e1;" />
-
-    <div class="field">
-      <label>4. อายุ, น้ำหนัก, ส่วนสูง <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="bodyInfo" placeholder="เช่น 35 ปี, 70 กก., 172 ซม." />
-    </div>
-    <div class="field">
-      <label>5. ระดับความรู้สึกตัว <span class="imp">(สำคัญ)</span></label>
-      <select id="loc">
-        <option value="Alert">รู้สึกตัวดี (Alert)</option>
-        <option value="Verbal">ตอบสนองต่อเสียง (Verbal)</option>
-        <option value="Pain">ตอบสนองต่อความเจ็บปวด (Pain)</option>
-        <option value="Unresponsive">ไม่รู้สึกตัว (Unresponsive)</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>6. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="vitals" placeholder="เช่น 120/80, 95, 20, 98%, 36.8°C" />
-    </div>
-    <div class="field">
-      <label>7. การแพ้ยา <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="allergy" placeholder="เช่น ไม่ทราบ / ปฏิเสธ / แพ้ Penicillin" />
-    </div>
-    <div class="field">
-      <label>8. โรคประจำตัว <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="disease" placeholder="เช่น เบาหวาน, ความดันโลหิตสูง" />
-    </div>
-    <div class="field">
-      <label>9. ความต้องการอุปกรณ์หรือทีมเฉพาะทาง <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="equipment" placeholder="เช่น ทีม Stroke, เครื่องช่วยหายใจ" />
-    </div>
-    <div class="field">
-      <label>10. ผลการตรวจรูม่านตา <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="pupils" placeholder="เช่น 3 mm RTL ทั้งสองข้าง" />
-    </div>
-
-    <div class="field">
-      <label>11. การรักษาที่ให้ไปแล้ว</label>
-      <input type="text" id="treatments" placeholder="เช่น ห้ามเลือด, ดามคอ, ให้ออกซิเจน" />
-    </div>
-    <div class="field">
-      <label>12. กลไกการบาดเจ็บ (Mechanism of Injury)</label>
-      <input type="text" id="moi" placeholder="เช่น กระเด็นออกจากรถ" />
-    </div>
-    <div class="field">
-      <label>13. เวลาประมาณการถึงโรงพยาบาล (ETA นาที)</label>
-      <input type="number" id="eta" value="5" />
-    </div>
-    <div class="field">
-      <label>14. ตำแหน่งหรือสถานะการเดินทางของรถพยาบาล</label>
-      <input type="text" id="travelStatus" value="กำลังเดินทางไปยังโรงพยาบาล" />
-    </div>
-    <div class="field">
-      <label>15. ภาพหรือคลิปสั้นที่จำเป็น (บีบอัด/คิวความสำคัญต่ำ)</label>
-      <input type="file" id="mediaFile" accept="image/*,video/*" />
-    </div>
-    <div class="field">
-      <label>16. เวลาเก็บข้อมูล (อัตโนมัติ)</label>
-      <input type="text" id="capturedAt" readonly />
-    </div>
-    <div class="field">
-      <label>17. หมายเหตุเพิ่มเติม</label>
-      <textarea id="notes" rows="2" placeholder="รายละเอียดเพิ่มเติม"></textarea>
-    </div>
-
-    <button class="btn-primary" onclick="sendCase(false)">ส่งข้อมูลผู้ป่วย</button>
-    <button class="btn-secondary" onclick="sendCase(true)">อัปเดตอาการระหว่างทาง</button>
-    <div id="statusBox" class="alert-box hidden"></div>
-
-    <div class="feedback-box">
-      <strong>📩 คำแนะนำ / ข้อห้าม / สถานะส่งต่อจากโรงพยาบาล</strong>
-      <div id="feedbackList"><div class="feedback-item">ยังไม่มีข้อความตอบกลับจากโรงพยาบาล</div></div>
+      </section>
     </div>
   </div>
 
   <script>
-    const hospitals = [
-      { id: "h1", name: "โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย", dist: 1.7 },
-      { id: "h2", name: "โรงพยาบาลตำรวจ", dist: 2.0 },
-      { id: "h3", name: "โรงพยาบาลรามาธิบดี", dist: 2.2 },
-      { id: "h4", name: "โรงพยาบาลราชวิถี", dist: 3.0 },
-      { id: "h5", name: "โรงพยาบาลศิริราช", dist: 4.1 },
-      { id: "h6", name: "โรงพยาบาลพระมงกุฎเกล้า", dist: 5.2 }
-    ];
+    const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+    let soundEnabled = false;
+    let lastCount = 0;
 
-    let selectedHosp = null;
-    let selectedTriage = null;
-    let unknownCount = 1;
-    let netMode = 0;
-    let activeCaseId = null;
-    let prevView = "viewHospital";
+    function checkHospitalSession() {
+      const sess = JSON.parse(localStorage.getItem("rescuelink_hospital_session") || "null");
+      if (sess && sess.hcode) {
+        document.getElementById("loginWrap").classList.add("hidden");
+        document.getElementById("appShell").classList.remove("hidden");
+        document.getElementById("hospBadge").textContent = `รหัส รพ.: ${sess.hcode}`;
+        document.getElementById("hospSessionText").textContent = `รหัสสถานพยาบาล 9 หลัก: ${sess.hcode} (จดจำ Session ถาวร)`;
+        renderBoard();
+      } else {
+        document.getElementById("loginWrap").classList.remove("hidden");
+        document.getElementById("appShell").classList.add("hidden");
+      }
+    }
 
-    function hideAllViews() {
-      ["viewAuth", "viewSettings", "viewHospital", "viewForm"].forEach(id => {
-        document.getElementById(id).classList.add("hidden");
+    function hospitalLogin() {
+      const hcode = document.getElementById("hcodeInput").value.trim().toUpperCase();
+      const pass = document.getElementById("hpassInput").value;
+      if (hcode.length !== 9 || !pass) {
+        alert("กรุณากรอกรหัสสถานพยาบาล 9 หลัก (เช่น BA0013775) และ password");
+        return;
+      }
+      localStorage.setItem("rescuelink_hospital_session", JSON.stringify({ hcode, loggedInAt: Date.now() }));
+      checkHospitalSession();
+    }
+
+    function hospitalLogout() {
+      localStorage.removeItem("rescuelink_hospital_session");
+      checkHospitalSession();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const d = DAYS[now.getDay()];
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const yyyy = now.getFullYear();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("clockText").textContent = `${d} ${dd}/${mm}/${yyyy}   เวลา ${hh}:${min} น.`;
+    }
+
+    function enableSound() {
+      soundEnabled = true;
+      document.getElementById("soundBtn").textContent = "🔊 เสียงแจ้งเตือนเปิดอยู่";
+      playBeep();
+    }
+
+    function playBeep() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.value = 880;
+        osc.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+      } catch (e) {}
+    }
+
+    function getCases() { return JSON.parse(localStorage.getItem("rescuelink_cases") || "[]"); }
+    function saveCases(list) { localStorage.setItem("rescuelink_cases", JSON.stringify(list)); }
+
+    function switchTab(tab) {
+      ["home", "detail", "history", "otp", "settings"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
       });
+      ["home", "history", "otp", "settings"].forEach(t => {
+        const el = document.getElementById("nav-" + t);
+        if (el) el.classList.toggle("active", t === tab);
+      });
+      if (tab === "home") renderBoard();
+      if (tab === "history") renderHistory();
+      if (tab === "otp") renderOtpRequests();
     }
 
-    function checkSession() {
-      const session = JSON.parse(localStorage.getItem("rescuelink_responder_session") || "null");
-      if (session && session.verified) {
-        document.getElementById("userLabel").textContent = `• ${session.username}`;
-        document.getElementById("sessionInfo").textContent = `ผู้ใช้งาน: ${session.username} | สถานะ: ยืนยัน OTP แล้ว (Auto-login ถาวร)`;
-        showHospitalView();
-      } else {
-        hideAllViews();
-        document.getElementById("viewAuth").classList.remove("hidden");
+    function renderBoard() {
+      const cases = getCases().filter(c => c.status !== "completed");
+      const unackedEscalated = cases.some(c => !c.acked);
+      if ((cases.length > lastCount && lastCount !== 0) || (unackedEscalated && cases.length > 0)) {
+        playBeep();
       }
-    }
+      lastCount = cases.length;
 
-    function switchAuthTab(tab) {
-      document.getElementById("tabRegister").classList.toggle("active", tab === "register");
-      document.getElementById("tabLogin").classList.toggle("active", tab === "login");
-      document.getElementById("formRegister").classList.toggle("hidden", tab !== "register");
-      document.getElementById("formLogin").classList.toggle("hidden", tab !== "login");
-    }
-
-    function requestOtp() {
-      const u = document.getElementById("regUser").value.trim();
-      const cid = document.getElementById("regCid").value.trim();
-      const p = document.getElementById("regPass").value;
-      if (!u || cid.length !== 13 || !p) {
-        alert("กรอก username, เลขบัตรประชาชน 13 หลัก และ password ให้ครบ");
+      cases.sort((a, b) => (a.triage - b.triage) || (a.eta - b.eta));
+      const box = document.getElementById("boardList");
+      if (!cases.length) {
+        box.innerHTML = `<div class="panel">ยังไม่มีเคสผู้ป่วยขาเข้า กด "+ จำลองส่งเคส" เพื่อทดสอบส่งข้อมูลจากฝั่งกู้ภัย</div>`;
         return;
       }
-      const reqs = JSON.parse(localStorage.getItem("rescuelink_otp_requests") || "[]");
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      reqs.unshift({ username: u, cid, password: p, otp: code, createdAt: new Date().toLocaleTimeString("th-TH") });
-      localStorage.setItem("rescuelink_otp_requests", JSON.stringify(reqs));
-      document.getElementById("otpStep").classList.remove("hidden");
-      alert("ส่งคำขอ OTP ไปยังระบบโรงพยาบาลแล้ว กรุณาแสดงตัวที่โรงพยาบาลเพื่อรับรหัส OTP");
+
+      box.innerHTML = cases.map(c => {
+        const needAck = !c.acked;
+        const codeText = c.caseCode || `CASE-${c.id.slice(-4)}`;
+        return `
+          <div class="case-card t${c.triage || 5} ${needAck ? "blink" : ""}" onclick="openDetail('${c.id}')">
+            <div>
+              <div class="case-code">เลขเคส: ${codeText}</div>
+              <div class="case-name">${c.patientName}</div>
+              <div class="case-sub">${c.incident} • ${c.travelStatus || "กำลังเดินทาง"} • ${c.transport || "Online-Cloud"} ${needAck ? "• รอรับทราบ" : ""}</div>
+            </div>
+            <div class="case-eta">${c.eta || 5} นาที<small>เวลาที่จะถึง</small></div>
+          </div>
+        `;
+      }).join("");
     }
 
-    function verifyAndLogin() {
-      const u = document.getElementById("regUser").value.trim();
-      const cid = document.getElementById("regCid").value.trim();
-      const otp = document.getElementById("regOtp").value.trim();
-      const reqs = JSON.parse(localStorage.getItem("rescuelink_otp_requests") || "[]");
-      const found = reqs.find(r => r.username === u && r.cid === cid && r.otp === otp);
-      if (!found) {
-        alert("รหัส OTP ไม่ถูกต้องหรือไม่ตรงกับคำขอ (ตรวจสอบได้ที่เมนู 'อนุมัติ OTP' ของโรงพยาบาล)");
-        return;
-      }
-      const users = JSON.parse(localStorage.getItem("rescuelink_responder_users") || "[]");
-      users.push({ username: found.username, cid: found.cid, password: found.password });
-      localStorage.setItem("rescuelink_responder_users", JSON.stringify(users));
-      localStorage.setItem("rescuelink_responder_session", JSON.stringify({ username: u, verified: true }));
-      checkSession();
-    }
+    function openDetail(id) {
+      const c = getCases().find(x => x.id === id);
+      if (!c) return;
 
-    function loginExisting() {
-      const u = document.getElementById("loginUser").value.trim();
-      const p = document.getElementById("loginPass").value;
-      const users = JSON.parse(localStorage.getItem("rescuelink_responder_users") || "[]");
-      const ok = users.find(x => x.username === u && x.password === p);
-      if (!ok) { alert("ข้อมูลเข้าสู่ระบบไม่ถูกต้อง"); return; }
-      localStorage.setItem("rescuelink_responder_session", JSON.stringify({ username: u, verified: true }));
-      checkSession();
-    }
+      const codeText = c.caseCode || `CASE-${c.id.slice(-4)}`;
+      const msgs = (c.messages || []).map(m => `<div class="msg-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("");
+      const timeline = (c.timeline || []).map(t => `<div class="timeline-item"><strong>${t.time}</strong> — Triage ${t.triage} | Vitals: ${t.vitals || "-"} | LOC: ${t.loc || "-"} (${t.transport || "-"})</div>`).join("");
 
-    function toggleSettings() {
-      prevView = ["viewHospital", "viewForm"].find(id => !document.getElementById(id).classList.contains("hidden")) || "viewHospital";
-      hideAllViews();
-      document.getElementById("viewSettings").classList.remove("hidden");
-    }
-
-    function closeSettings() {
-      hideAllViews();
-      document.getElementById(prevView).classList.remove("hidden");
-    }
-
-    function logoutResponder() {
-      localStorage.removeItem("rescuelink_responder_session");
-      checkSession();
-    }
-
-    function renderHospitals() {
-      const q = document.getElementById("searchInput").value.toLowerCase();
-      const list = hospitals
-        .filter(h => h.name.toLowerCase().includes(q))
-        .sort((a, b) => a.dist - b.dist);
-      document.getElementById("hospitalList").innerHTML = list.map(h => `
-        <div class="hosp-card" onclick="selectHospital('${h.id}')">
-          <div class="hosp-name">${h.name}</div>
-          <div class="hosp-dist">${h.dist} km</div>
+      document.getElementById("detailBox").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div class="case-code" style="margin-bottom:4px;">เลขเคส: ${codeText}</div>
+            <h2 style="margin:0;">${c.patientName}</h2>
+          </div>
+          <button class="btn btn-back" onclick="switchTab('home')">← กลับหน้า Home</button>
         </div>
-      `).join("");
+        <p><strong>เหตุการณ์:</strong> ${c.incident} | <strong>ปลายทาง:</strong> ${c.hospital || "-"} | <strong>ETA:</strong> ${c.eta} นาที</p>
+        <p><strong>อายุ/น้ำหนัก/ส่วนสูง:</strong> ${c.bodyInfo || "-"} | <strong>LOC:</strong> ${c.loc || "-"} | <strong>รูม่านตา:</strong> ${c.pupils || "-"}</p>
+        <p><strong>สัญญาณชีพ:</strong> ${c.vitals || "-"} | <strong>แพ้ยา:</strong> ${c.allergy || "-"} | <strong>โรคประจำตัว:</strong> ${c.disease || "-"}</p>
+        <p><strong>อุปกรณ์/ทีมเฉพาะทาง:</strong> ${c.equipment || "-"} | <strong>การรักษาที่ให้ไปแล้ว:</strong> ${c.treatments || "-"} | <strong>MOI:</strong> ${c.moi || "-"}</p>
+        <p><strong>หมายเหตุ:</strong> ${c.notes || "-"}</p>
+
+        <div class="row">
+          <button class="btn btn-ack" onclick="ackCase('${c.id}')">รับทราบ (หยุดกระพริบ)</button>
+          <select style="max-width:210px;" onchange="changeTriage('${c.id}', this.value)">
+            <option value="1" ${c.triage==1?"selected":""}>1 แดง (วิกฤต)</option>
+            <option value="2" ${c.triage==2?"selected":""}>2 ส้ม (ฉุกเฉินมาก)</option>
+            <option value="3" ${c.triage==3?"selected":""}>3 เหลือง (ฉุกเฉิน)</option>
+            <option value="4" ${c.triage==4?"selected":""}>4 เขียว (ไม่รุนแรง)</option>
+            <option value="5" ${c.triage==5?"selected":""}>5 ขาว (ทั่วไป)</option>
+          </select>
+          <button class="btn btn-div" onclick="sendFeedback('${c.id}', 'ขอให้ส่งต่อโรงพยาบาลอื่น', 'ห้องฉุกเฉินไม่พร้อมรับ ขอให้ส่งต่อโรงพยาบาลอื่น')">ขอให้ส่งต่อโรงพยาบาลอื่น</button>
+          <button class="btn btn-done" onclick="completeCase('${c.id}')">ยืนยันการรับตัวผู้ป่วย</button>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label><strong>ส่งข้อห้าม / คำแนะนำกลับไปยังรถพยาบาล</strong></label>
+          <div class="row">
+            <input id="adviceInput" placeholder="เช่น ประวัติการรักษา, ประวัติการผ่าตัด, แพ้ยา Penicillin" />
+            <button class="btn btn-adv" onclick="sendAdvice('${c.id}')">ส่งคำแนะนำ</button>
+          </div>
+          ${msgs}
+        </div>
+
+        <div style="margin-top:16px;">
+          <label><strong>Timeline อาการและสัญญาณชีพย้อนหลัง</strong></label>
+          ${timeline || '<div class="msg-item">ยังไม่มีบันทึก Timeline</div>'}
+        </div>
+      `;
+      switchTab("detail");
     }
 
-    function selectHospital(id) {
-      selectedHosp = hospitals.find(h => h.id === id);
-      document.getElementById("selectedHospName").textContent = selectedHosp.name;
-      document.getElementById("capturedAt").value = new Date().toLocaleString("th-TH");
-      hideAllViews();
-      document.getElementById("viewForm").classList.remove("hidden");
-      renderFeedback();
+    function ackCase(id) {
+      const cases = getCases();
+      const c = cases.find(x => x.id === id);
+      if (c) { c.acked = true; saveCases(cases); openDetail(id); }
     }
-
-    function showHospitalView() {
-      renderHospitals();
-      hideAllViews();
-      document.getElementById("viewHospital").classList.remove("hidden");
+    function changeTriage(id, val) {
+      const cases = getCases();
+      const c = cases.find(x => x.id === id);
+      if (c) { c.triage = Number(val); c.acked = false; saveCases(cases); playBeep(); openDetail(id); }
     }
-
-    function setUnknownName() {
-      document.getElementById("patientName").value = `ชายไม่ทราบชื่อ #${String(unknownCount++).padStart(2, "0")}`;
-    }
-
-    function selectTriage(level, btn) {
-      selectedTriage = level;
-      document.querySelectorAll(".triage-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-    }
-
-    function cycleNetwork() {
-      netMode = (netMode + 1) % 3;
-      const badge = document.getElementById("netBadge");
-      badge.className = "net-badge";
-      if (netMode === 0) badge.textContent = "Online - Cloud";
-      if (netMode === 1) { badge.textContent = "Offline - Radio Gateway Fallback"; badge.classList.add("net-offline"); }
-      if (netMode === 2) { badge.textContent = "รอสัญญาณในหุบเขา"; badge.classList.add("net-no-signal"); }
-    }
-
-    function sendCase(isUpdate) {
-      const name = document.getElementById("patientName").value.trim();
-      const incident = document.getElementById("incident").value.trim();
-      if (!name || !incident || !selectedTriage) {
-        alert("กรุณากรอกช่อง (ต้องระบุ) ให้ครบ: ชื่อ-นามสกุลผู้ป่วย, อุบัติเหตุ/เหตุที่เกิดขึ้น และระดับ Triage");
-        return;
+    function sendFeedback(id, type, text) {
+      const cases = getCases();
+      const c = cases.find(x => x.id === id);
+      if (c) {
+        c.messages = c.messages || [];
+        c.messages.unshift({ type, text });
+        saveCases(cases);
+        openDetail(id);
       }
+    }
+    function sendAdvice(id) {
+      const val = document.getElementById("adviceInput").value.trim();
+      if (!val) return;
+      sendFeedback(id, "ข้อห้าม/คำแนะนำจาก รพ.", val);
+    }
+    function completeCase(id) {
+      const cases = getCases();
+      const c = cases.find(x => x.id === id);
+      if (c) { c.status = "completed"; saveCases(cases); switchTab("home"); }
+    }
+    function renderHistory() {
+      const list = getCases().filter(c => c.status === "completed");
+      document.getElementById("historyList").innerHTML = list.length
+        ? list.map(c => `<div class="msg-item"><strong>[${c.caseCode || `CASE-${c.id.slice(-4)}`}] ${c.patientName}</strong> — ${c.incident} (ยืนยันรับตัวแล้ว)</div>`).join("")
+        : "<p>ยังไม่มีเคสในประวัติ</p>";
+    }
+    function renderOtpRequests() {
+      const reqs = JSON.parse(localStorage.getItem("rescuelink_otp_requests") || "[]");
+      const box = document.getElementById("otpRequestsList");
+      box.innerHTML = reqs.length
+        ? reqs.map(r => `<div class="msg-item"><strong>${r.username}</strong> | บัตร: ${r.cid} | เวลา: ${r.createdAt} → รหัส OTP: <strong>${r.otp}</strong></div>`).join("")
+        : "<p style='color:#64748b;font-size:13px;'>ยังไม่มีคำขอ OTP จากฝั่งกู้ภัย</p>";
+    }
+    function issueManualOtp() {
+      const u = document.getElementById("otpUser").value.trim();
+      const cid = document.getElementById("otpCid").value.trim();
+      if (!u || cid.length !== 13) { alert("กรอก username และเลขบัตร 13 หลักให้ครบ"); return; }
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const reqs = JSON.parse(localStorage.getItem("rescuelink_otp_requests") || "[]");
+      reqs.unshift({ username: u, cid, password: "", otp: code, createdAt: new Date().toLocaleTimeString("th-TH") });
+      localStorage.setItem("rescuelink_otp_requests", JSON.stringify(reqs));
+      renderOtpRequests();
+    }
 
-      const nowStr = new Date().toLocaleString("th-TH");
-      document.getElementById("capturedAt").value = nowStr;
-      const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
-      const transport = netMode === 0 ? "Online-Cloud" : (netMode === 1 ? "Radio-Gateway" : "Queued-Offline");
-
-      const vitalsEntry = {
-        time: nowStr,
-        triage: selectedTriage,
-        vitals: document.getElementById("vitals").value,
-        loc: document.getElementById("loc").value,
-        transport
-      };
-
-      let target = cases.find(c => c.id === activeCaseId);
-      if (isUpdate && target) {
-        const escalated = Number(selectedTriage) < Number(target.triage);
-        target.triage = Number(selectedTriage);
-        target.eta = Number(document.getElementById("eta").value) || target.eta;
-        target.vitals = document.getElementById("vitals").value || target.vitals;
-        target.travelStatus = document.getElementById("travelStatus").value;
-        target.transport = transport;
-        target.updatedAt = nowStr;
-        target.timeline = target.timeline || [];
-        target.timeline.unshift(vitalsEntry);
-        if (escalated) target.acked = false;
-      } else {
-        const newId = Date.now().toString();
-        activeCaseId = newId;
-        cases.unshift({
-          id: newId,
-          hospital: selectedHosp ? selectedHosp.name : "-",
-          patientName: name,
-          incident,
-          triage: Number(selectedTriage),
-          bodyInfo: document.getElementById("bodyInfo").value,
-          loc: document.getElementById("loc").value,
-          vitals: document.getElementById("vitals").value,
-          allergy: document.getElementById("allergy").value,
-          disease: document.getElementById("disease").value,
-          equipment: document.getElementById("equipment").value,
-          pupils: document.getElementById("pupils").value,
-          treatments: document.getElementById("treatments").value,
-          moi: document.getElementById("moi").value,
-          eta: Number(document.getElementById("eta").value) || 5,
-          travelStatus: document.getElementById("travelStatus").value,
-          capturedAt: nowStr,
-          updatedAt: nowStr,
-          notes: document.getElementById("notes").value,
-          transport,
-          acked: false,
-          status: "en_route",
-          timeline: [vitalsEntry],
-          messages: []
-        });
+    updateClock();
+    setInterval(updateClock, 1000);
+    checkHospitalSession();
+    setInterval(() => {
+      if (!document.getElementById("appShell").classList.contains("hidden") && !document.getElementById("tab-home").classList.contains("hidden")) {
+        renderBoard();
       }
-
-      localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
-      const box = document.getElementById("statusBox");
-      box.classList.remove("hidden");
-      box.textContent = netMode === 2
-        ? "เก็บในคิว Store-and-Forward แล้ว จะส่งอัตโนมัติเมื่อกลับมามีสัญญาณ"
-        : `ส่งข้อมูล${isUpdate ? "อัปเดต Timeline" : "เคสใหม่"}สำเร็จ (${transport})`;
-    }
-
-    function renderFeedback() {
-      if (!activeCaseId) return;
-      const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
-      const c = cases.find(x => x.id === activeCaseId);
-      if (!c || !c.messages || !c.messages.length) return;
-      document.getElementById("feedbackList").innerHTML = c.messages
-        .map(m => `<div class="feedback-item"><strong>${m.type}:</strong> ${m.text}</div>`)
-        .join("");
-    }
-
-    checkSession();
-    setInterval(renderFeedback, 1500);
+    }, 1500);
   </script>
 </body>
 </html>

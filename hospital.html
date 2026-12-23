@@ -542,7 +542,7 @@
       detailAmbMarker.setLatLng([origin.lat, origin.lng]);
       detailHospMarker.setLatLng([dest.lat, dest.lng]);
 
-      const key = `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}->${dest.lat.toFixed(3)},${dest.lng.toFixed(3)}`;
+      const key = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${dest.lat.toFixed(4)},${dest.lng.toFixed(4)}`;
       let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]];
 
       if (forceOsrm || key !== detailRouteKey) {
@@ -550,10 +550,24 @@
           const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
           const res = await fetch(url);
           const data = await res.json();
-          const line = data?.routes?.[0]?.geometry?.coordinates;
-          if (line && line.length) {
-            coords = line.map(([lng, lat]) => [lat, lng]);
+          const route = data?.routes?.[0];
+          if (route && route.geometry?.coordinates?.length) {
+            coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
             detailRouteKey = key;
+
+            const realKm = Number((route.distance / 1000).toFixed(1));
+            const casesAll = getCases();
+            const target = casesAll.find(x => x.id === c.id);
+            if (target) {
+              target.distanceKm = realKm;
+              target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
+              target.travelStatus = `ห่างอีก ${realKm} km • ถึงใน ~${target.eta} นาที (OSRM)`;
+              saveCases(casesAll);
+              const meta = document.getElementById("detailRouteMeta");
+              if (meta) {
+                meta.textContent = `เหตุการณ์: ${target.incident} | ปลายทาง: ${target.hospital || "-"} | ระยะเหลือ: ${realKm} km | ETA: ${target.eta} นาที (อัปเดต ${target.gpsUpdatedAt})`;
+              }
+            }
           }
         } catch (_) {}
       }
@@ -582,7 +596,7 @@
           </div>
           <button class="btn btn-back" onclick="switchTab('home')">← กลับหน้า Home</button>
         </div>
-        <p><strong>เหตุการณ์:</strong> ${c.incident} | <strong>ปลายทาง:</strong> ${c.hospital || "-"} | <strong>ระยะเหลือ:</strong> ${c.distanceKm ?? "-"} km | <strong>ETA:</strong> ${c.eta} นาที (อัปเดต ${c.gpsUpdatedAt || "-"})</p>
+        <p id="detailRouteMeta"><strong>เหตุการณ์:</strong> ${c.incident} | <strong>ปลายทาง:</strong> ${c.hospital || "-"} | <strong>ระยะเหลือ:</strong> ${c.distanceKm ?? "-"} km | <strong>ETA:</strong> ${c.eta} นาที (อัปเดต ${c.gpsUpdatedAt || "-"})</p>
         <div id="detailMap" class="detail-map-box"></div>
         <div class="row" style="margin-top:0;">
           <button class="btn btn-back" onclick="simulateCaseApproach('${c.id}')">🚗 จำลองรถวิ่งเข้าใกล้ รพ.</button>
@@ -626,7 +640,7 @@
       `;
       switchTab("detail");
       activeDetailId = id;
-      drawDetailMap(c, false);
+      drawDetailMap(c, true);
     }
 
     function ackCase(id) {

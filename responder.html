@@ -104,6 +104,23 @@
       background: #fff; border-left: 4px solid #dc2626; padding: 8px 10px;
       margin-top: 8px; border-radius: 6px; font-size: 13px;
     }
+    .track-header {
+      background: #0f172a; color: #fff; border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 12px;
+    }
+    .track-status {
+      display: inline-block; margin-top: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: #fef08a; color: #854d0e;
+    }
+    .track-status.acked { background: #dcfce7; color: #166534; }
+    .track-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-bottom: 12px; font-size: 13px;
+    }
+    .track-stat {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;
+    }
   </style>
 </head>
 <body>
@@ -285,6 +302,82 @@
     </div>
   </div>
 
+  <div id="viewTracking" class="container hidden">
+    <div class="track-header">
+      <div style="font-size:12px;opacity:.85;">⏳ รอการตอบรับจากโรงพยาบาล</div>
+      <div id="trackCaseCode" style="font-size:20px;font-weight:900;margin-top:2px;">RL-...</div>
+      <div id="trackHospital" style="font-size:14px;margin-top:4px;">ปลายทาง: -</div>
+      <div id="trackAckBadge" class="track-status">รอโรงพยาบาลรับทราบ</div>
+    </div>
+
+    <div class="card-box">
+      <div class="track-grid">
+        <div class="track-stat">
+          <div style="color:#64748b;">ETA ปัจจุบัน</div>
+          <div id="trackEta" style="font-size:20px;font-weight:900;">- นาที</div>
+        </div>
+        <div class="track-stat">
+          <div style="color:#64748b;">สถานะ / พิกัดรถ</div>
+          <div id="trackTravel" style="font-size:13px;font-weight:700;margin-top:4px;">-</div>
+        </div>
+      </div>
+
+      <div class="feedback-box" style="margin-top:0;">
+        <strong>📩 คำแนะนำ / ข้อห้าม / สถานะส่งต่อจากโรงพยาบาล</strong>
+        <div id="trackFeedbackList"><div class="feedback-item">กำลังรอข้อความตอบกลับจากโรงพยาบาล...</div></div>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <h3 style="margin:0 0 10px;">🔄 อัปเดตอาการระหว่างทางจากรถพยาบาล</h3>
+
+      <div class="field">
+        <label>ระดับความวิกฤต (Triage)</label>
+        <div class="triage-grid">
+          <button type="button" class="triage-btn t1" onclick="selectTriage(1, this)">1 แดง</button>
+          <button type="button" class="triage-btn t2" onclick="selectTriage(2, this)">2 ส้ม</button>
+          <button type="button" class="triage-btn t3" onclick="selectTriage(3, this)">3 เหลือง</button>
+          <button type="button" class="triage-btn t4" onclick="selectTriage(4, this)">4 เขียว</button>
+          <button type="button" class="triage-btn t5" onclick="selectTriage(5, this)">5 ขาว</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>สัญญาณชีพ (BP, HR, RR, SpO2, Temp)</label>
+        <input type="text" id="updVitals" placeholder="เช่น 110/70, 108, 22, 95%, 37.1°C" />
+      </div>
+
+      <div class="field">
+        <label>ระดับความรู้สึกตัว (LOC)</label>
+        <select id="updLoc">
+          <option value="Alert">Alert</option>
+          <option value="Verbal">Verbal</option>
+          <option value="Pain">Pain</option>
+          <option value="Unresponsive">Unresponsive</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>ETA (นาที)</label>
+        <input type="number" id="updEta" value="5" />
+        <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จาก GPS</button>
+      </div>
+
+      <div class="field">
+        <label>หมายเหตุอัปเดต</label>
+        <textarea id="updNotes" rows="2" placeholder="อาการเปลี่ยน / ให้ยาเพิ่ม"></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="sendUpdateFromTracking()">ส่งอัปเดตอาการให้โรงพยาบาล</button>
+      <div id="trackAlert" class="alert-box hidden"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+        <button class="btn-small" onclick="editFullForm()">✏️ แก้ไขฟอร์มเต็ม</button>
+        <button class="btn-small" onclick="startNewCase()">➕ สร้างเคสใหม่</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const hospitals = [
       { id: "h1", name: "โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย", dist: 1.7 },
@@ -325,7 +418,7 @@
       const h =
         Math.sin(dLat / 2) ** 2 +
         Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(h));
+      return Math.max(0, 2 * R * Math.asin(Math.sqrt(h)));
     }
 
     async function updateGpsEta(manual = false) {
@@ -341,7 +434,7 @@
         async pos => {
           const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           const dest = hospitalCoords[selectedHosp.id];
-          const fallbackKm = haversineKm(origin, dest) * 1.45;
+          const fallbackKm = Math.max(0.1, haversineKm(origin, dest) * 1.45);
           const fallbackMin = Math.max(1, Math.round((fallbackKm / 30) * 60));
 
           let km = fallbackKm;
@@ -357,17 +450,16 @@
               clearTimeout(timer);
               const data = await res.json();
               const route = data?.routes?.[0];
-              if (route && route.distance && route.duration) {
-                km = route.distance / 1000;
+              if (route && route.distance >= 0 && route.duration >= 0) {
+                km = Math.max(0.1, route.distance / 1000);
                 etaMin = Math.max(1, Math.round((route.duration / 60) * 1.2));
                 source = "OSRM ถนนจริง";
               }
-            } catch (_) {
-              // ใช้ค่า Haversine สำรองต่ออัตโนมัติ
-            }
+            } catch (_) {}
           }
 
           document.getElementById("eta").value = etaMin;
+          document.getElementById("updEta").value = etaMin;
           document.getElementById("travelStatus").value =
             `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (${km.toFixed(1)} km • ${source})`;
           if (gpsNote) gpsNote.textContent = `GPS: ~${km.toFixed(1)} km → ${etaMin} นาที (${source})`;
@@ -403,7 +495,7 @@
     }
 
     function hideAllViews() {
-      ["viewAuth", "viewSettings", "viewHospital", "viewForm"].forEach(id => {
+      ["viewAuth", "viewSettings", "viewHospital", "viewForm", "viewTracking"].forEach(id => {
         document.getElementById(id).classList.add("hidden");
       });
     }
@@ -474,7 +566,7 @@
     }
 
     function toggleSettings() {
-      prevView = ["viewHospital", "viewForm"].find(id => !document.getElementById(id).classList.contains("hidden")) || "viewHospital";
+      prevView = ["viewHospital", "viewForm", "viewTracking"].find(id => !document.getElementById(id).classList.contains("hidden")) || "viewHospital";
       hideAllViews();
       document.getElementById("viewSettings").classList.remove("hidden");
     }
@@ -566,7 +658,6 @@
         return;
       }
 
-      updateGpsEta(false);
       const nowStr = new Date().toLocaleString("th-TH");
       document.getElementById("capturedAt").value = nowStr;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
@@ -634,8 +725,112 @@
       const box = document.getElementById("statusBox");
       box.classList.remove("hidden");
       box.textContent = netMode === 2
-        ? `หมายเลขเคส ${usedCode}: เก็บในคิว Store-and-Forward แล้ว จะส่งอัตโนมัติเมื่อกลับมามีสัญญาณ`
-        : `หมายเลขเคส ${usedCode}: ส่งข้อมูล${isUpdate ? "อัปเดต Timeline" : "เคสใหม่"}สำเร็จ (${transport})`;
+        ? `หมายเลขเคส ${usedCode}: เก็บในคิว Store-and-Forward แล้ว`
+        : `หมายเลขเคส ${usedCode}: ส่งข้อมูลสำเร็จ (${transport})`;
+
+      openTrackingView();
+    }
+
+    function openTrackingView() {
+      hideAllViews();
+      document.getElementById("viewTracking").classList.remove("hidden");
+      const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
+      const c = cases.find(x => x.id === activeCaseId);
+      if (c) {
+        selectedTriage = c.triage;
+        document.getElementById("updVitals").value = c.vitals || "";
+        document.getElementById("updLoc").value = c.loc || "Alert";
+        document.getElementById("updEta").value = c.eta || 5;
+        document.getElementById("updNotes").value = c.notes || "";
+      }
+      renderTrackingView();
+    }
+
+    function renderTrackingView() {
+      if (!activeCaseId || document.getElementById("viewTracking").classList.contains("hidden")) return;
+      const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
+      const c = cases.find(x => x.id === activeCaseId);
+      if (!c) return;
+
+      document.getElementById("trackCaseCode").textContent = `หมายเลขเคส: ${c.caseCode || activeCaseCode}`;
+      document.getElementById("trackHospital").textContent = `ปลายทาง: ${c.hospital || "-"}`;
+      document.getElementById("trackEta").textContent = `${c.eta || 5} นาที`;
+      document.getElementById("trackTravel").textContent = c.travelStatus || "กำลังเดินทาง";
+
+      const badge = document.getElementById("trackAckBadge");
+      if (c.status === "completed") {
+        badge.textContent = "✅ โรงพยาบาลรับตัวผู้ป่วยแล้ว";
+        badge.classList.add("acked");
+      } else if (c.acked) {
+        badge.textContent = "✅ โรงพยาบาลรับทราบเคสแล้ว";
+        badge.classList.add("acked");
+      } else {
+        badge.textContent = "⏳ รอโรงพยาบาลรับทราบ";
+        badge.classList.remove("acked");
+      }
+
+      const listEl = document.getElementById("trackFeedbackList");
+      listEl.innerHTML = (c.messages && c.messages.length)
+        ? c.messages.map(m => `<div class="feedback-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("")
+        : `<div class="feedback-item">ยังไม่มีข้อความตอบกลับจากโรงพยาบาล</div>`;
+    }
+
+    function sendUpdateFromTracking() {
+      if (!activeCaseId) return;
+      const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
+      const target = cases.find(c => c.id === activeCaseId);
+      if (!target) return;
+
+      const nowStr = new Date().toLocaleString("th-TH");
+      const transport = netMode === 0 ? "Online-Cloud" : (netMode === 1 ? "Radio-Gateway" : "Queued-Offline");
+      const newTriage = Number(selectedTriage || target.triage || 5);
+      const escalated = newTriage < Number(target.triage);
+      const newVitals = document.getElementById("updVitals").value.trim() || target.vitals;
+      const newLoc = document.getElementById("updLoc").value;
+      const newEta = Number(document.getElementById("updEta").value) || target.eta;
+      const newNotes = document.getElementById("updNotes").value.trim();
+
+      target.triage = newTriage;
+      target.vitals = newVitals;
+      target.loc = newLoc;
+      target.eta = newEta;
+      target.travelStatus = document.getElementById("travelStatus").value || target.travelStatus;
+      if (newNotes) target.notes = newNotes;
+      target.transport = transport;
+      target.updatedAt = nowStr;
+      target.timeline = target.timeline || [];
+      target.timeline.unshift({
+        time: nowStr,
+        triage: newTriage,
+        vitals: newVitals,
+        loc: newLoc,
+        transport
+      });
+      if (escalated) target.acked = false;
+
+      localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
+      const alertBox = document.getElementById("trackAlert");
+      alertBox.classList.remove("hidden");
+      alertBox.textContent = `อัปเดตอาการเคส ${target.caseCode} แล้ว (${nowStr})`;
+      renderTrackingView();
+    }
+
+    function editFullForm() {
+      hideAllViews();
+      document.getElementById("viewForm").classList.remove("hidden");
+    }
+
+    function startNewCase() {
+      activeCaseId = null;
+      activeCaseCode = null;
+      selectedTriage = null;
+      updateCaseChip();
+      document.getElementById("patientName").value = "";
+      document.getElementById("incident").value = "";
+      document.getElementById("notes").value = "";
+      document.getElementById("statusBox").classList.add("hidden");
+      document.getElementById("trackAlert").classList.add("hidden");
+      showHospitalView();
     }
 
     function renderFeedback() {
@@ -649,8 +844,9 @@
     }
 
     checkSession();
-    setInterval(renderFeedback, 1500);
     setInterval(() => {
+      renderFeedback();
+      renderTrackingView();
       if (!document.getElementById("viewHospital").classList.contains("hidden")) {
         renderHospitals();
       }

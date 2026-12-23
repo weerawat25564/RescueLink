@@ -104,6 +104,10 @@
     }
     .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .gps-note { margin-top: 4px; font-size: 12px; color: #475569; }
+    .route-warn {
+      font-size: 12px; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d;
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
+    }
     .alert-box {
       padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; font-weight: 600;
       background: #dcfce7; color: #166534; border: 1px solid #86efac;
@@ -316,7 +320,7 @@
     <div class="field">
       <label>16. เวลาประมาณการถึงโรงพยาบาล (ETA นาที)</label>
       <input type="number" id="eta" value="5" />
-      <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จาก GPS</button>
+      <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จากถนนจริง</button>
       <div class="gps-note" id="gpsStatus">GPS: รอคำนวณตามโรงพยาบาลที่เลือก</div>
     </div>
     <div class="field">
@@ -370,6 +374,7 @@
         </div>
       </div>
 
+      <div id="routeNotice" class="route-warn hidden"></div>
       <div id="responderMap" class="live-map-box"></div>
       <div class="btn-row" style="margin-bottom:10px;">
         <button type="button" class="btn-small" onclick="simulateApproach()">🚗 จำลองรถวิ่งเข้าใกล้ รพ. (+20%)</button>
@@ -414,7 +419,7 @@
       <div class="field">
         <label>ETA (นาที)</label>
         <input type="number" id="updEta" value="5" />
-        <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จาก GPS</button>
+        <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จากถนนจริง</button>
       </div>
 
       <div class="field">
@@ -474,7 +479,7 @@
       h5: { lat: 13.7589, lng: 100.4859 },
       h6: { lat: 13.7681, lng: 100.5349 },
       p1: { lat: 13.7468, lng: 100.5535 },
-      p2: { lat: 13.7351, lng: 100.5764 },
+      p2: { lat: 13.734914, lng: 100.576505 },
       p3: { lat: 13.7244, lng: 100.5567 },
       p4: { lat: 13.7483, lng: 100.5835 },
       p5: { lat: 13.7285, lng: 100.5312 },
@@ -488,7 +493,7 @@
       p13: { lat: 13.7224, lng: 100.4648 },
       p14: { lat: 13.7705, lng: 100.6371 },
       p15: { lat: 13.7654, lng: 100.6429 },
-      p16: { lat: 13.7547, lng: 100.6471 },
+      p16: { lat: 13.748699, lng: 100.638342 },
       p17: { lat: 13.7788, lng: 100.6787 },
       p18: { lat: 13.8461, lng: 100.5625 },
       p19: { lat: 13.7972, lng: 100.5974 },
@@ -498,6 +503,9 @@
       p23: { lat: 13.7712, lng: 100.4694 },
       p24: { lat: 13.6798, lng: 100.4718 }
     };
+
+    const GEO_CACHE_KEY = "rescuelink_hosp_geo_v1";
+    let geoSyncStarted = false;
 
     let selectedHosp = null;
     let selectedTriage = null;
@@ -517,6 +525,56 @@
     let hospMarker = null;
     let routeLayer = null;
     let lastRouteKey = "";
+
+    function haversineKm(a, b) {
+      const R = 6371;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      return Math.max(0, 2 * R * Math.asin(Math.sqrt(h)));
+    }
+
+    function getGeoCache() {
+      try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || "{}"); } catch (_) { return {}; }
+    }
+
+    function getHospitalCoord(id) {
+      const base = hospitalCoords[id] || hospitalCoords.h1;
+      const cached = getGeoCache()[id];
+      if (cached && typeof cached.lat === "number" && typeof cached.lng === "number") {
+        // ป้องกันการจับผิดสาขาไกลเกิน 5 กม. จากพิกัดอ้างอิง
+        if (haversineKm(base, cached) <= 5) return { lat: cached.lat, lng: cached.lng };
+      }
+      return { ...base };
+    }
+
+    async function syncHospitalCoordsFromOsm() {
+      if (geoSyncStarted || netMode !== 0) return;
+      geoSyncStarted = true;
+      const cache = getGeoCache();
+      for (const h of hospitals) {
+        if (cache[h.id] && Date.now() - (cache[h.id].ts || 0) < 7 * 86400000) continue;
+        try {
+          const q = encodeURIComponent(`${h.name} Bangkok`);
+          const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`;
+          const res = await fetch(url, { headers: { "Accept": "application/json" } });
+          if (!res.ok) continue;
+          const rows = await res.json();
+          const row = rows?.[0];
+          if (row) {
+            const candidate = { lat: Number(row.lat), lng: Number(row.lon) };
+            if (haversineKm(hospitalCoords[h.id], candidate) <= 5) {
+              cache[h.id] = { ...candidate, ts: Date.now() };
+              localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache));
+            }
+          }
+        } catch (_) {}
+        await new Promise(r => setTimeout(r, 1100));
+      }
+    }
 
     function getTrafficMultiplier() {
       const h = new Date().getHours();
@@ -545,15 +603,30 @@
       return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}");
     }
 
-    function haversineKm(a, b) {
-      const R = 6371;
-      const toRad = d => (d * Math.PI) / 180;
-      const dLat = toRad(b.lat - a.lat);
-      const dLng = toRad(b.lng - a.lng);
-      const h =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-      return Math.max(0, 2 * R * Math.asin(Math.sqrt(h)));
+    async function queryOsrmRoute(origin, dest, geometries = false) {
+      const geomParam = geometries ? "overview=full&geometries=geojson" : "overview=false";
+      const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?${geomParam}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const route = data?.routes?.[0];
+        if (!route || typeof route.distance !== "number") throw new Error("No route");
+        return {
+          ok: true,
+          km: Number(Math.max(0.1, route.distance / 1000).toFixed(1)),
+          durationMin: route.duration / 60,
+          coords: geometries && route.geometry?.coordinates?.length
+            ? route.geometry.coordinates.map(([lng, lat]) => [lat, lng])
+            : null
+        };
+      } catch (err) {
+        clearTimeout(timer);
+        return { ok: false, error: err?.message || "OSRM error" };
+      }
     }
 
     function pushLiveTrackingToCase(origin) {
@@ -562,17 +635,16 @@
       const target = cases.find(c => c.id === activeCaseId);
       if (!target || !target.dest) return;
 
-      const distKm = Math.max(0.1, haversineKm(origin, target.dest) * 1.45);
+      const straightKm = Math.max(0.1, haversineKm(origin, target.dest));
       const etaMin = etaManualLock
         ? Number(document.getElementById("updEta")?.value || target.eta || 5)
-        : Math.max(1, Math.round((distKm / 28) * 60 * (getTrafficMultiplier() / 1.35)));
+        : Math.max(1, Math.round((straightKm * 1.45 / 28) * 60 * (getTrafficMultiplier() / 1.35)));
       const nowTime = new Date().toLocaleTimeString("th-TH");
 
       target.origin = { lat: origin.lat, lng: origin.lng };
-      target.distanceKm = Number(distKm.toFixed(1));
+      if (!target.isRoadRoute) target.distanceKm = Number((straightKm * 1.45).toFixed(1));
       target.eta = etaMin;
       target.gpsUpdatedAt = nowTime;
-      target.travelStatus = `ห่างอีก ${distKm.toFixed(1)} km • ถึงใน ~${etaMin} นาที`;
       localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
     }
 
@@ -594,7 +666,7 @@
           if (!document.getElementById("viewTracking").classList.contains("hidden")) {
             renderTrackingView();
           }
-          if (selectedHosp && (Date.now() - lastOsrmAt > 12000)) {
+          if (selectedHosp && (Date.now() - lastOsrmAt > 15000)) {
             updateGpsEta(false);
           }
         },
@@ -608,7 +680,7 @@
 
     async function updateGpsEta(manual = false) {
       const gpsNote = document.getElementById("gpsStatus");
-      if (!selectedHosp || !hospitalCoords[selectedHosp.id]) return;
+      if (!selectedHosp) return;
       if (manual) etaManualLock = false;
       if (!currentOrigin) {
         if (navigator.geolocation) {
@@ -627,31 +699,23 @@
 
       lastOsrmAt = Date.now();
       const origin = currentOrigin;
-      const dest = hospitalCoords[selectedHosp.id];
+      const dest = getHospitalCoord(selectedHosp.id);
       const mult = getTrafficMultiplier();
 
-      const fallbackKm = Math.max(0.1, haversineKm(origin, dest) * 1.45);
+      const fallbackKm = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
       const fallbackMin = Math.max(1, Math.round((fallbackKm / 28) * 60 * (mult / 1.35)));
 
       let km = fallbackKm;
       let etaMin = fallbackMin;
-      let source = "Haversine สำรอง";
+      let source = "ประมาณการเส้นตรง (OSRM ไม่ตอบสนอง)";
 
       if (netMode === 0) {
-        try {
-          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=false`;
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 4000);
-          const res = await fetch(url, { signal: controller.signal });
-          clearTimeout(timer);
-          const data = await res.json();
-          const route = data?.routes?.[0];
-          if (route && route.distance >= 0 && route.duration >= 0) {
-            km = Math.max(0.1, route.distance / 1000);
-            etaMin = Math.max(1, Math.round((route.duration / 60) * mult));
-            source = `OSRM ×${mult}`;
-          }
-        } catch (_) {}
+        const r = await queryOsrmRoute(origin, dest, false);
+        if (r.ok) {
+          km = r.km;
+          etaMin = Math.max(1, Math.round(r.durationMin * mult));
+          source = `ถนนจริง OSRM ×${mult}`;
+        }
       }
 
       if (!etaManualLock) {
@@ -665,7 +729,7 @@
       document.getElementById("travelStatus").value =
         `ห่างอีก ${km.toFixed(1)} km • ถึงใน ~${etaMin} นาที (${source}${accWarn})`;
       if (gpsNote) {
-        gpsNote.textContent = `GPS: ~${km.toFixed(1)} km → ${etaMin} นาที (${source}${accWarn}${lockTag})`;
+        gpsNote.textContent = `GPS: ${km.toFixed(1)} km → ${etaMin} นาที (${source}${accWarn}${lockTag})`;
       }
     }
 
@@ -677,6 +741,7 @@
 
       const origin = c.origin;
       const dest = c.dest;
+      const notice = document.getElementById("routeNotice");
 
       if (!liveMap) {
         liveMap = L.map("responderMap").setView([origin.lat, origin.lng], 14);
@@ -690,34 +755,48 @@
 
       const key = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${dest.lat.toFixed(4)},${dest.lng.toFixed(4)}`;
       let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]];
+      let isRoad = !!c.isRoadRoute;
 
       if (netMode === 0 && (forceOsrm || key !== lastRouteKey)) {
-        try {
-          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
-          const res = await fetch(url);
-          const data = await res.json();
-          const route = data?.routes?.[0];
-          if (route && route.geometry?.coordinates?.length) {
-            coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
-            lastRouteKey = key;
+        const r = await queryOsrmRoute(origin, dest, true);
+        if (r.ok && r.coords) {
+          coords = r.coords;
+          lastRouteKey = key;
+          isRoad = true;
 
-            const realKm = Number((route.distance / 1000).toFixed(1));
-            const realEta = Math.max(1, Math.round((route.duration / 60) * getTrafficMultiplier()));
-            c.distanceKm = realKm;
-            if (!etaManualLock) c.eta = realEta;
-            c.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
-            c.travelStatus = `ห่างอีก ${realKm} km • ถึงใน ~${c.eta} นาที (OSRM)`;
-            localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
+          const realEta = Math.max(1, Math.round(r.durationMin * getTrafficMultiplier()));
+          c.distanceKm = r.km;
+          c.isRoadRoute = true;
+          if (!etaManualLock) c.eta = realEta;
+          c.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
+          c.travelStatus = `ห่างอีก ${r.km} km • ถึงใน ~${c.eta} นาที (ถนนจริง OSRM)`;
+          localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
 
-            document.getElementById("trackDist").textContent = `${realKm} km`;
-            document.getElementById("trackEta").textContent = `${c.eta} นาที`;
-            document.getElementById("trackUpdated").textContent = c.gpsUpdatedAt;
+          document.getElementById("trackDist").textContent = `${r.km} km`;
+          document.getElementById("trackEta").textContent = `${c.eta} นาที`;
+          document.getElementById("trackUpdated").textContent = c.gpsUpdatedAt;
+          if (notice) notice.classList.add("hidden");
+        } else {
+          isRoad = false;
+          c.isRoadRoute = false;
+          localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
+          if (notice) {
+            notice.classList.remove("hidden");
+            notice.textContent = `⚠️ ดึงเส้นทางถนน OSRM ไม่สำเร็จ (${r.error}) — แสดงเส้นประสำรองชั่วคราว ระยะทางอาจคลาดเคลื่อน`;
           }
-        } catch (_) {}
+        }
       }
 
-      if (routeLayer) routeLayer.setLatLngs(coords);
-      else routeLayer = L.polyline(coords, { color: "#dc2626", weight: 5 }).addTo(liveMap);
+      if (routeLayer) {
+        routeLayer.setLatLngs(coords);
+        routeLayer.setStyle({ color: isRoad ? "#dc2626" : "#64748b", dashArray: isRoad ? null : "6, 8" });
+      } else {
+        routeLayer = L.polyline(coords, {
+          color: isRoad ? "#dc2626" : "#64748b",
+          weight: 5,
+          dashArray: isRoad ? null : "6, 8"
+        }).addTo(liveMap);
+      }
 
       liveMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [28, 28] });
       setTimeout(() => liveMap && liveMap.invalidateSize(), 120);
@@ -734,6 +813,8 @@
         lng: baseOrigin.lng + (c.dest.lng - baseOrigin.lng) * 0.25
       };
       etaManualLock = false;
+      c.isRoadRoute = false;
+      localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
       pushLiveTrackingToCase(nextOrigin);
       renderTrackingView();
       drawRouteFromCase(true);
@@ -780,6 +861,7 @@
         document.getElementById("userLabel").textContent = `• ${session.username}`;
         document.getElementById("sessionInfo").textContent = `ผู้ใช้งาน: ${session.username} | สถานะ: ยืนยัน OTP แล้ว (Auto-login ถาวร)`;
         startLiveGpsWatch();
+        syncHospitalCoordsFromOsm();
         showHospitalView();
       } else {
         hideAllViews();
@@ -861,8 +943,9 @@
       const cap = getCapacityMap();
 
       let list = hospitals.map(h => {
-        const liveDist = (currentOrigin && hospitalCoords[h.id])
-          ? haversineKm(currentOrigin, hospitalCoords[h.id]) * 1.45
+        const coord = getHospitalCoord(h.id);
+        const liveDist = currentOrigin
+          ? haversineKm(currentOrigin, coord) * 1.45
           : h.dist;
         return { ...h, liveDist };
       });
@@ -889,7 +972,7 @@
               <div class="hosp-name">${h.name}${typeTag}</div>
               ${badge}
             </div>
-            <div class="hosp-dist">${h.liveDist.toFixed(1)} km</div>
+            <div class="hosp-dist">~${h.liveDist.toFixed(1)} km</div>
           </div>
         `;
       }).join("");
@@ -928,7 +1011,10 @@
       netMode = (netMode + 1) % 3;
       const badge = document.getElementById("netBadge");
       badge.className = "net-badge";
-      if (netMode === 0) badge.textContent = "Online - Cloud";
+      if (netMode === 0) {
+        badge.textContent = "Online - Cloud";
+        syncHospitalCoordsFromOsm();
+      }
       if (netMode === 1) { badge.textContent = "Offline - Radio Gateway Fallback"; badge.classList.add("net-offline"); }
       if (netMode === 2) { badge.textContent = "รอสัญญาณในหุบเขา"; badge.classList.add("net-no-signal"); }
     }
@@ -945,7 +1031,7 @@
       document.getElementById("capturedAt").value = nowStr;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
       const transport = netMode === 0 ? "Online-Cloud" : (netMode === 1 ? "Radio-Gateway" : "Queued-Offline");
-      const dest = (selectedHosp && hospitalCoords[selectedHosp.id]) || hospitalCoords.h1;
+      const dest = selectedHosp ? getHospitalCoord(selectedHosp.id) : getHospitalCoord("h1");
       const origin = currentOrigin || { lat: dest.lat + 0.025, lng: dest.lng + 0.022 };
       const distKm = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
 
@@ -973,6 +1059,7 @@
         target.origin = origin;
         target.dest = dest;
         target.distanceKm = distKm;
+        target.isRoadRoute = false;
         target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
         target.transport = transport;
         target.updatedAt = nowStr;
@@ -1006,6 +1093,7 @@
           moi: document.getElementById("moi").value,
           eta: Number(document.getElementById("eta").value) || 5,
           distanceKm: distKm,
+          isRoadRoute: false,
           origin,
           dest,
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"),

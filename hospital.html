@@ -148,6 +148,9 @@
             🟢 พร้อมรับเคสเพิ่ม
           </button>
           <button class="btn-sound" id="soundBtn" onclick="enableSound()">🔇 เปิดเสียงแจ้งเตือน</button>
+          <span id="alarmState" style="font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:#e2e8f0;color:#334155;">
+            🔕 เสียงปิดอยู่
+          </span>
           <a href="responder.html" style="font-size:13px;font-weight:700;color:#2563eb;text-decoration:none;">+ จำลองส่งเคส</a>
         </div>
       </header>
@@ -206,6 +209,7 @@
 
     let soundEnabled = false;
     let lastCount = 0;
+    let alarmTimer = null;
 
     function resolveHospitalByCode(hcode) {
       const code = (hcode || "").trim().toUpperCase();
@@ -315,10 +319,31 @@
       document.getElementById("clockText").textContent = `${d} ${dd}/${mm}/${yyyy}   เวลา ${hh}:${min} น.`;
     }
 
+    function updateAlarmStateBadge() {
+      const el = document.getElementById("alarmState");
+      if (!el) return;
+      const hasUnacked = getCases().some(c => c.status !== "completed" && !c.acked);
+      if (!soundEnabled) {
+        el.textContent = "🔕 เสียงปิดอยู่";
+        el.style.background = "#e2e8f0";
+        el.style.color = "#334155";
+      } else if (hasUnacked) {
+        el.textContent = "🚨 กำลังดัง (รอรับทราบ)";
+        el.style.background = "#fee2e2";
+        el.style.color = "#dc2626";
+      } else {
+        el.textContent = "✅ รับทราบแล้ว (เสียงเงียบ)";
+        el.style.background = "#dcfce7";
+        el.style.color = "#166534";
+      }
+    }
+
     function enableSound() {
       soundEnabled = true;
       document.getElementById("soundBtn").textContent = "🔊 เสียงแจ้งเตือนเปิดอยู่";
       playBeep();
+      syncAlarmLoop();
+      updateAlarmStateBadge();
     }
 
     function playBeep() {
@@ -330,8 +355,31 @@
         osc.frequency.value = 880;
         osc.connect(ctx.destination);
         osc.start();
-        setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+        setTimeout(() => { osc.stop(); ctx.close(); }, 300);
       } catch (e) {}
+    }
+
+    function syncAlarmLoop() {
+      const hasUnacked = getCases().some(c => c.status !== "completed" && !c.acked);
+      if (soundEnabled && hasUnacked) {
+        if (!alarmTimer) {
+          alarmTimer = setInterval(() => {
+            if (!soundEnabled) return;
+            const stillUnacked = getCases().some(c => c.status !== "completed" && !c.acked);
+            if (!stillUnacked) {
+              clearInterval(alarmTimer);
+              alarmTimer = null;
+              updateAlarmStateBadge();
+              return;
+            }
+            playBeep();
+          }, 2500);
+        }
+      } else if (alarmTimer) {
+        clearInterval(alarmTimer);
+        alarmTimer = null;
+      }
+      updateAlarmStateBadge();
     }
 
     function getCases() { return JSON.parse(localStorage.getItem("rescuelink_cases") || "[]"); }
@@ -358,7 +406,9 @@
       }
       lastCount = cases.length;
 
-      cases.sort((a, b) => (a.triage - b.triage) || (a.eta - b.eta));
+      cases.sort((a, b) => (a.triage - b.triage) || (Number(b.id || 0) - Number(a.id || 0)));
+      syncAlarmLoop();
+
       const box = document.getElementById("boardList");
       if (!cases.length) {
         box.innerHTML = `<div class="panel">ยังไม่มีเคสผู้ป่วยขาเข้า กด "+ จำลองส่งเคส" เพื่อทดสอบส่งข้อมูลจากฝั่งกู้ภัย</div>`;
@@ -371,9 +421,9 @@
         return `
           <div class="case-card t${c.triage || 5} ${needAck ? "blink" : ""}" onclick="openDetail('${c.id}')">
             <div>
-              <div class="case-code">เลขเคส: ${codeText}</div>
+              <div class="case-code">เลขเคส: ${codeText} ${needAck ? "• 🔔 กำลังเตือน" : "• ✅ รับทราบแล้ว"}</div>
               <div class="case-name">${c.patientName}</div>
-              <div class="case-sub">${c.incident} • ${c.travelStatus || "กำลังเดินทาง"} • ${c.transport || "Online-Cloud"} ${needAck ? "• รอรับทราบ" : ""}</div>
+              <div class="case-sub">${c.incident} • ${c.travelStatus || "กำลังเดินทาง"} • ${c.transport || "Online-Cloud"}</div>
             </div>
             <div class="case-eta">${c.eta || 5} นาที<small>เวลาที่จะถึง</small></div>
           </div>
@@ -404,7 +454,9 @@
         <p><strong>หมายเหตุ:</strong> ${c.notes || "-"}</p>
 
         <div class="row">
-          <button class="btn btn-ack" onclick="ackCase('${c.id}')">รับทราบ (หยุดกระพริบ)</button>
+          <button class="btn btn-ack" onclick="ackCase('${c.id}')">
+            ${c.acked ? "✅ รับทราบแล้ว (หยุดเตือน)" : "🔕 รับทราบและหยุดเสียงเตือน"}
+          </button>
           <select style="max-width:210px;" onchange="changeTriage('${c.id}', this.value)">
             <option value="1" ${c.triage==1?"selected":""}>1 แดง (วิกฤต)</option>
             <option value="2" ${c.triage==2?"selected":""}>2 ส้ม (ฉุกเฉินมาก)</option>
@@ -436,12 +488,18 @@
     function ackCase(id) {
       const cases = getCases();
       const c = cases.find(x => x.id === id);
-      if (c) { c.acked = true; saveCases(cases); openDetail(id); }
+      if (c) {
+        c.acked = true;
+        saveCases(cases);
+        syncAlarmLoop();
+        alert("รับทราบเคสแล้ว ระบบหยุดเสียงเตือนและหยุดกระพริบของเคสนี้");
+        openDetail(id);
+      }
     }
     function changeTriage(id, val) {
       const cases = getCases();
       const c = cases.find(x => x.id === id);
-      if (c) { c.triage = Number(val); c.acked = false; saveCases(cases); playBeep(); openDetail(id); }
+      if (c) { c.triage = Number(val); c.acked = false; saveCases(cases); playBeep(); syncAlarmLoop(); openDetail(id); }
     }
     function sendFeedback(id, type, text) {
       const cases = getCases();
@@ -461,7 +519,7 @@
     function completeCase(id) {
       const cases = getCases();
       const c = cases.find(x => x.id === id);
-      if (c) { c.status = "completed"; saveCases(cases); switchTab("home"); }
+      if (c) { c.status = "completed"; saveCases(cases); syncAlarmLoop(); switchTab("home"); }
     }
     function renderHistory() {
       const list = getCases().filter(c => c.status === "completed");
@@ -493,6 +551,7 @@
     setInterval(() => {
       if (document.getElementById("appShell").classList.contains("hidden")) return;
       updateCapacityUI();
+      updateAlarmStateBadge();
       if (!document.getElementById("tab-home").classList.contains("hidden")) {
         renderBoard();
       }

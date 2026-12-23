@@ -405,6 +405,22 @@
     let activeCaseCode = null;
     let prevView = "viewHospital";
     let gpsTimer = null;
+    let etaManualLock = false;
+
+    function getTrafficMultiplier() {
+      const h = new Date().getHours();
+      if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return 1.75; // ชั่วโมงเร่งด่วน
+      if (h >= 10 && h <= 16) return 1.35; // กลางวันทั่วไป
+      return 1.15; // กลางคืน/รถโล่ง
+    }
+
+    function bindEtaManualLock() {
+      ["eta", "updEta"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("input", () => { etaManualLock = true; });
+      });
+    }
 
     function getCapacityMap() {
       return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}");
@@ -425,17 +441,21 @@
       const gpsNote = document.getElementById("gpsStatus");
       if (!selectedHosp || !hospitalCoords[selectedHosp.id]) return;
       if (!navigator.geolocation) {
-        if (gpsNote) gpsNote.textContent = "GPS: เบราว์เซอร์ไม่รองรับ Geolocation (ใช้ค่า ETA เดิม)";
+        if (gpsNote) gpsNote.textContent = "GPS: เบราว์เซอร์ไม่รองรับ Geolocation";
         return;
       }
+      if (manual) etaManualLock = false;
       if (gpsNote && manual) gpsNote.textContent = "GPS: กำลังดึงพิกัดและคำนวณเส้นทาง...";
 
       navigator.geolocation.getCurrentPosition(
         async pos => {
           const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          const acc = Math.round(pos.coords.accuracy || 0);
           const dest = hospitalCoords[selectedHosp.id];
+          const mult = getTrafficMultiplier();
+
           const fallbackKm = Math.max(0.1, haversineKm(origin, dest) * 1.45);
-          const fallbackMin = Math.max(1, Math.round((fallbackKm / 30) * 60));
+          const fallbackMin = Math.max(1, Math.round((fallbackKm / 28) * 60 * (mult / 1.35)));
 
           let km = fallbackKm;
           let etaMin = fallbackMin;
@@ -452,23 +472,31 @@
               const route = data?.routes?.[0];
               if (route && route.distance >= 0 && route.duration >= 0) {
                 km = Math.max(0.1, route.distance / 1000);
-                etaMin = Math.max(1, Math.round((route.duration / 60) * 1.2));
-                source = "OSRM ถนนจริง";
+                etaMin = Math.max(1, Math.round((route.duration / 60) * mult));
+                source = `OSRM ×${mult}`;
               }
             } catch (_) {}
           }
 
-          document.getElementById("eta").value = etaMin;
-          document.getElementById("updEta").value = etaMin;
+          if (!etaManualLock) {
+            document.getElementById("eta").value = etaMin;
+            const updEta = document.getElementById("updEta");
+            if (updEta) updEta.value = etaMin;
+          }
+
+          const accWarn = acc > 300 ? ` • ⚠️ คลาดเคลื่อน ±${acc}m (อิง Wi-Fi/IP)` : ` • ±${acc}m`;
+          const lockTag = etaManualLock ? " • 🔒 ล็อกค่าเอง" : "";
           document.getElementById("travelStatus").value =
-            `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (${km.toFixed(1)} km • ${source})`;
-          if (gpsNote) gpsNote.textContent = `GPS: ~${km.toFixed(1)} km → ${etaMin} นาที (${source})`;
+            `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (${km.toFixed(1)} km • ${source}${accWarn})`;
+          if (gpsNote) {
+            gpsNote.textContent = `GPS: ~${km.toFixed(1)} km → ${etaMin} นาที (${source}${accWarn}${lockTag})`;
+          }
         },
         err => {
           const reason = err && err.code === 1 ? "ถูกบล็อกสิทธิ์ Location" : "สัญญาณ GPS ไม่ออก/หมดเวลา";
-          if (gpsNote) gpsNote.textContent = `GPS: ${reason} — คงค่า ETA เดิมไว้และส่งเคสได้ปกติ`;
+          if (gpsNote) gpsNote.textContent = `GPS: ${reason} — ใช้ค่า ETA เดิมได้ปกติ`;
         },
-        { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 10000 }
       );
     }
 
@@ -612,6 +640,7 @@
         const ok = confirm("โรงพยาบาลนี้แจ้งสถานะว่า 'เต็ม' ต้องการส่งเคสไปที่นี่ต่อหรือไม่?");
         if (!ok) return;
       }
+      etaManualLock = false;
       selectedHosp = hospitals.find(h => h.id === id);
       document.getElementById("selectedHospName").textContent = selectedHosp.name;
       document.getElementById("capturedAt").value = new Date().toLocaleString("th-TH");
@@ -824,6 +853,7 @@
       activeCaseId = null;
       activeCaseCode = null;
       selectedTriage = null;
+      etaManualLock = false;
       updateCaseChip();
       document.getElementById("patientName").value = "";
       document.getElementById("incident").value = "";
@@ -844,6 +874,7 @@
     }
 
     checkSession();
+    bindEtaManualLock();
     setInterval(() => {
       renderFeedback();
       renderTrackingView();

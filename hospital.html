@@ -96,6 +96,10 @@
     .btn-reset { background: #dc2626; color: #fff; }
     .msg-item { background: #f8fafc; border-left: 4px solid #2563eb; padding: 8px 12px; margin-top: 8px; border-radius: 6px; font-size: 13px; }
     .timeline-item { background: #fff7ed; border-left: 4px solid #f97316; padding: 8px 12px; margin-top: 6px; border-radius: 6px; font-size: 13px; }
+    .route-warn {
+      font-size: 12px; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d;
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
+    }
     .detail-map-box {
       width: 100%; height: 280px; border-radius: 10px; overflow: hidden;
       border: 2px solid #cbd5e1; margin: 12px 0; background: #e2e8f0;
@@ -520,6 +524,7 @@
       };
       const distKm = Math.max(0.1, haversineKm(c.origin, c.dest) * 1.45);
       c.distanceKm = Number(distKm.toFixed(1));
+      c.isRoadRoute = false;
       c.eta = Math.max(1, Math.round((distKm / 28) * 60));
       c.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
       c.travelStatus = `ห่างอีก ${c.distanceKm} km • ถึงใน ~${c.eta} นาที`;
@@ -531,6 +536,7 @@
       if (!window.L || !c || !c.origin || !c.dest) return;
       const origin = c.origin;
       const dest = c.dest;
+      const notice = document.getElementById("detailRouteNotice");
 
       if (!detailMap) {
         detailMap = L.map("detailMap").setView([origin.lat, origin.lng], 14);
@@ -544,36 +550,59 @@
 
       const key = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${dest.lat.toFixed(4)},${dest.lng.toFixed(4)}`;
       let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]];
+      let isRoad = !!c.isRoadRoute;
 
       if (forceOsrm || key !== detailRouteKey) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
         try {
           const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
-          const res = await fetch(url);
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           const route = data?.routes?.[0];
           if (route && route.geometry?.coordinates?.length) {
             coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
             detailRouteKey = key;
+            isRoad = true;
 
             const realKm = Number((route.distance / 1000).toFixed(1));
             const casesAll = getCases();
             const target = casesAll.find(x => x.id === c.id);
             if (target) {
               target.distanceKm = realKm;
+              target.isRoadRoute = true;
               target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
-              target.travelStatus = `ห่างอีก ${realKm} km • ถึงใน ~${target.eta} นาที (OSRM)`;
+              target.travelStatus = `ห่างอีก ${realKm} km • ถึงใน ~${target.eta} นาที (ถนนจริง OSRM)`;
               saveCases(casesAll);
               const meta = document.getElementById("detailRouteMeta");
               if (meta) {
-                meta.textContent = `เหตุการณ์: ${target.incident} | ปลายทาง: ${target.hospital || "-"} | ระยะเหลือ: ${realKm} km | ETA: ${target.eta} นาที (อัปเดต ${target.gpsUpdatedAt})`;
+                meta.innerHTML = `<strong>เหตุการณ์:</strong> ${target.incident} | <strong>ปลายทาง:</strong> ${target.hospital || "-"} | <strong>ระยะเหลือ:</strong> ${realKm} km | <strong>ETA:</strong> ${target.eta} นาที (อัปเดต ${target.gpsUpdatedAt})`;
               }
             }
+            if (notice) notice.classList.add("hidden");
           }
-        } catch (_) {}
+        } catch (err) {
+          clearTimeout(timer);
+          isRoad = false;
+          if (notice) {
+            notice.classList.remove("hidden");
+            notice.textContent = `⚠️ ดึงเส้นทางถนน OSRM ไม่สำเร็จ (${err?.message || "timeout"}) — แสดงเส้นประสำรองชั่วคราว`;
+          }
+        }
       }
 
-      if (detailRouteLayer) detailRouteLayer.setLatLngs(coords);
-      else detailRouteLayer = L.polyline(coords, { color: "#dc2626", weight: 5 }).addTo(detailMap);
+      if (detailRouteLayer) {
+        detailRouteLayer.setLatLngs(coords);
+        detailRouteLayer.setStyle({ color: isRoad ? "#dc2626" : "#64748b", dashArray: isRoad ? null : "6, 8" });
+      } else {
+        detailRouteLayer = L.polyline(coords, {
+          color: isRoad ? "#dc2626" : "#64748b",
+          weight: 5,
+          dashArray: isRoad ? null : "6, 8"
+        }).addTo(detailMap);
+      }
 
       detailMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [28, 28] });
       setTimeout(() => detailMap && detailMap.invalidateSize(), 120);
@@ -597,6 +626,7 @@
           <button class="btn btn-back" onclick="switchTab('home')">← กลับหน้า Home</button>
         </div>
         <p id="detailRouteMeta"><strong>เหตุการณ์:</strong> ${c.incident} | <strong>ปลายทาง:</strong> ${c.hospital || "-"} | <strong>ระยะเหลือ:</strong> ${c.distanceKm ?? "-"} km | <strong>ETA:</strong> ${c.eta} นาที (อัปเดต ${c.gpsUpdatedAt || "-"})</p>
+        <div id="detailRouteNotice" class="route-warn hidden"></div>
         <div id="detailMap" class="detail-map-box"></div>
         <div class="row" style="margin-top:0;">
           <button class="btn btn-back" onclick="simulateCaseApproach('${c.id}')">🚗 จำลองรถวิ่งเข้าใกล้ รพ.</button>

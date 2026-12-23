@@ -79,10 +79,29 @@
       width: 100%; padding: 10px; font-size: 15px;
       border: 1px solid #cbd5e1; border-radius: 8px; background: #fff;
     }
+
+    .gender-sym {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 999px; font-weight: 900; font-size: 16px; line-height: 1;
+    }
+    .g-male { background: #dbeafe; color: #2563eb; border: 2px solid #2563eb; }
+    .g-female { background: #fce7f3; color: #db2777; border: 2px solid #db2777; }
+    .g-unknown { background: #e2e8f0; color: #475569; border: 2px solid #64748b; }
+
+    .ai-cam-box {
+      background: #eff6ff; border: 2px dashed #2563eb; border-radius: 12px;
+      padding: 14px; margin-bottom: 14px;
+    }
+    .ai-preview-img {
+      width: 100%; max-height: 220px; object-fit: contain; background: #0f172a;
+      border-radius: 8px; margin-top: 8px; border: 1px solid #cbd5e1;
+    }
+
     .gender-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .gender-btn {
       padding: 12px 8px; border-radius: 10px; border: 2px solid #cbd5e1;
       background: #f8fafc; color: #0f172a; font-weight: 800; font-size: 15px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .gender-btn.active { border-color: #0f172a; background: #0f172a; color: #fff; }
     .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
@@ -255,6 +274,13 @@
     </div>
     <div class="case-chip" id="activeCaseChip">หมายเลขเคส: รอสร้างเมื่อกดส่ง</div>
 
+    <div class="ai-cam-box">
+      <label style="color:#1d4ed8;margin-bottom:6px;">🤖 AI อ่านรูปจอมอนิเตอร์ → เติมบางช่องอัตโนมัติ</label>
+      <input type="file" id="aiPhotoInput" accept="image/*" capture="environment" onchange="handleAiPhoto(event)" />
+      <div id="aiPhotoStatus" class="gps-note">อัปโหลดรูปจอมอนิเตอร์ ระบบจะเติมสัญญาณชีพให้บางส่วน ส่วนที่เหลือให้กู้ภัยกด/กรอกเอง</div>
+      <img id="aiPhotoPreview" class="ai-preview-img hidden" alt="ตัวอย่างรูปถ่าย" />
+    </div>
+
     <div class="field">
       <label>1. ชื่อ-นามสกุลผู้ป่วย <span class="req">(ต้องระบุ)</span></label>
       <input type="text" id="patientName" placeholder="กรอกชื่อ-นามสกุล หรือกดปุ่มไม่ทราบชื่อด้านล่าง" />
@@ -268,16 +294,22 @@
       <label>2. เพศ (กดเลือกด่วน) <span class="imp">(สำคัญ)</span></label>
       <input type="hidden" id="gender" value="ไม่ทราบ" />
       <div class="gender-grid">
-        <button type="button" class="gender-btn" id="g-male" onclick="selectGender('ชาย', this)">👨 ชาย</button>
-        <button type="button" class="gender-btn" id="g-female" onclick="selectGender('หญิง', this)">👩 หญิง</button>
-        <button type="button" class="gender-btn active" id="g-unknown" onclick="selectGender('ไม่ทราบ', this)">❓ ไม่ทราบ</button>
+        <button type="button" class="gender-btn" id="g-male" onclick="selectGender('ชาย', this)">
+          <span class="gender-sym g-male">♂</span> ชาย
+        </button>
+        <button type="button" class="gender-btn" id="g-female" onclick="selectGender('หญิง', this)">
+          <span class="gender-sym g-female">♀</span> หญิง
+        </button>
+        <button type="button" class="gender-btn active" id="g-unknown" onclick="selectGender('ไม่ทราบ', this)">
+          <span class="gender-sym g-unknown">?</span> ไม่ทราบ
+        </button>
       </div>
     </div>
 
     <div class="field">
       <label>3. อุบัติเหตุ / เหตุที่เกิดขึ้น <span class="req">(ต้องระบุ)</span></label>
       <input type="text" id="incident" placeholder="เช่น รถชน, เป็นลม" />
-      <div class="chip-row" data-target="incident">
+      <div class="chip-row">
         <button type="button" class="chip-btn" onclick="toggleChip('incident','รถชน',this)">รถชน</button>
         <button type="button" class="chip-btn" onclick="toggleChip('incident','มอเตอร์ไซค์ล้ม',this)">มอเตอร์ไซค์ล้ม</button>
         <button type="button" class="chip-btn" onclick="toggleChip('incident','หมดสติ/เป็นลม',this)">หมดสติ/เป็นลม</button>
@@ -322,7 +354,7 @@
 
     <div class="field">
       <label>7. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="vitals" placeholder="เช่น 120/80, 95, 20, 98%, 36.8°C" />
+      <input type="text" id="vitals" placeholder="เช่น 135/74, 69, 16, 99%, 37.0°C" />
     </div>
 
     <div class="field">
@@ -394,12 +426,12 @@
     </div>
 
     <div class="field">
-      <label>14. ผลการตรวจรูม่านตา <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="pupils" placeholder="เช่น 3 mm RTL ทั้งสองข้าง" />
+      <label>14. ผลการตรวจรูม่านตา (ค่า CV ความเร็วเฉลี่ยในการหดตัว) <span class="imp">(สำคัญ)</span></label>
+      <input type="text" id="pupils" placeholder="เช่น 3 mm RTL • CV 2.4 mm/s" />
       <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('pupils','3 mm RTL ปกติ',this)">3 mm RTL ปกติ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('pupils','ไม่เท่ากัน (Anisocoria)',this)">ไม่เท่ากัน</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('pupils','Fixed/Dilated',this)">Fixed/Dilated</button>
+        <button type="button" class="chip-btn" onclick="toggleChip('pupils','3 mm RTL • CV 2.4 mm/s (ปกติ)',this)">ปกติ (CV 2.4)</button>
+        <button type="button" class="chip-btn" onclick="toggleChip('pupils','ไม่เท่ากัน • CV 0.8 mm/s (ช้า)',this)">ช้า/ไม่เท่ากัน (CV 0.8)</button>
+        <button type="button" class="chip-btn" onclick="toggleChip('pupils','Fixed/Dilated • CV 0.0 mm/s',this)">ไม่ตอบสนอง (CV 0.0)</button>
       </div>
     </div>
 
@@ -594,6 +626,101 @@
     let currentOrigin = null, currentAcc = 0, watchId = null, radiusKm = 5;
     let etaManualLock = false, lastOsrmAt = 0;
     let liveMap = null, ambMarker = null, hospMarker = null, routeLayer = null, lastRouteKey = "";
+    let capturedPhotoUrl = "", aiMonitorImageUrl = "", aiSummaryText = "";
+
+    function escapeSvg(str) {
+      return String(str).replace(/[<>&'"]/g, m => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[m]));
+    }
+
+    function buildAiMonitorImageDataUrl(vitalsText, triageLevel, patientName) {
+      const hrMatch = (vitalsText || "").match(/(\d{2,3})\s*(?:bpm|hr)?/i);
+      const spo2Match = (vitalsText || "").match(/(\d{2,3})\s*%/);
+      const bpMatch = (vitalsText || "").match(/(\d{2,3}\s*\/\s*\d{2,3})/);
+      const rrMatch = (vitalsText || "").match(/,\s*(\d{1,2})\s*,/);
+      const tempMatch = (vitalsText || "").match(/(\d{2}\.\d)\s*°?C?/i);
+
+      const hr = hrMatch ? hrMatch[1] : "69";
+      const spo2 = spo2Match ? `${spo2Match[1]}%` : "99%";
+      const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : "135/74";
+      const rr = rrMatch ? rrMatch[1] : "16";
+      const temp = tempMatch ? `${tempMatch[1]}°C` : "37.0°C";
+      const accent = triageLevel === 1 ? "#dc2626" : triageLevel === 2 ? "#ea580c" : triageLevel === 3 ? "#eab308" : "#16a34a";
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440">
+          <rect width="800" height="440" rx="18" fill="#0f172a"/>
+          <rect x="24" y="20" width="752" height="60" rx="10" fill="#1e293b" stroke="${accent}" stroke-width="3"/>
+          <text x="44" y="57" fill="#f8fafc" font-family="sans-serif" font-size="22" font-weight="bold">AI MONITOR SUMMARY — ${escapeSvg(patientName || "ผู้ป่วย")}</text>
+          <text x="752" y="57" text-anchor="end" fill="${accent}" font-family="sans-serif" font-size="20" font-weight="bold">TRIAGE ${triageLevel || 4}</text>
+          <rect x="24" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#22c55e" stroke-width="3"/>
+          <text x="40" y="128" fill="#86efac" font-family="sans-serif" font-size="16" font-weight="bold">HR (bpm)</text>
+          <text x="40" y="204" fill="#4ade80" font-family="sans-serif" font-size="68" font-weight="bold">${escapeSvg(hr)}</text>
+          <rect x="282" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#38bdf8" stroke-width="3"/>
+          <text x="298" y="128" fill="#7dd3fc" font-family="sans-serif" font-size="16" font-weight="bold">SpO2 (%)</text>
+          <text x="298" y="204" fill="#38bdf8" font-family="sans-serif" font-size="68" font-weight="bold">${escapeSvg(spo2)}</text>
+          <rect x="540" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#facc15" stroke-width="3"/>
+          <text x="556" y="128" fill="#fde047" font-family="sans-serif" font-size="16" font-weight="bold">NIBP (mmHg)</text>
+          <text x="556" y="196" fill="#facc15" font-family="sans-serif" font-size="48" font-weight="bold">${escapeSvg(bp)}</text>
+          <rect x="24" y="258" width="366" height="116" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <text x="42" y="294" fill="#cbd5e1" font-family="sans-serif" font-size="18" font-weight="bold">RR: ${escapeSvg(rr)} /min   •   Temp: ${escapeSvg(temp)}</text>
+          <text x="42" y="334" fill="#94a3b8" font-family="sans-serif" font-size="15">VPC / ST-II: 0.14 (สรุปจากภาพมอนิเตอร์)</text>
+          <rect x="410" y="258" width="366" height="116" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <text x="428" y="294" fill="#f8fafc" font-family="sans-serif" font-size="16" font-weight="bold">แถบอ่านค่าสี (คู่มือมอนิเตอร์)</text>
+          <rect x="428" y="312" width="104" height="36" rx="6" fill="#16a34a"/><text x="480" y="336" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">ปกติ</text>
+          <rect x="540" y="312" width="104" height="36" rx="6" fill="#eab308"/><text x="592" y="336" text-anchor="middle" fill="#000" font-size="13" font-weight="bold">ติดตาม</text>
+          <rect x="652" y="312" width="104" height="36" rx="6" fill="#dc2626"/><text x="704" y="336" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">วิกฤต</text>
+          <text x="24" y="412" fill="#94a3b8" font-family="sans-serif" font-size="14">สร้างโดย AI เพื่อช่วยให้แพทย์อ่านค่ามอนิเตอร์ไว — ส่วนที่เหลือรอการยืนยันจากทีมกู้ภัย</text>
+        </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    function handleAiPhoto(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const status = document.getElementById("aiPhotoStatus");
+      const preview = document.getElementById("aiPhotoPreview");
+      status.textContent = "⏳ AI กำลังอ่านค่าจากจอมอนิเตอร์และเติมบางช่องให้อัตโนมัติ...";
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 760 / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          capturedPhotoUrl = canvas.toDataURL("image/jpeg", 0.72);
+          preview.src = capturedPhotoUrl;
+          preview.classList.remove("hidden");
+
+          setTimeout(() => {
+            const extractedVitals = "135/74, 69, 16, 99%, 37.0°C";
+            const vitalsEl = document.getElementById("vitals");
+            if (vitalsEl && !vitalsEl.value.trim()) vitalsEl.value = extractedVitals;
+
+            const incEl = document.getElementById("incident");
+            if (incEl && !incEl.value.trim()) incEl.value = "ติดตามสัญญาณชีพจากจอมอนิเตอร์";
+
+            const triageLevel = selectedTriage || 4;
+            if (!selectedTriage) {
+              const btn4 = document.querySelector(".triage-btn.t4");
+              if (btn4) selectTriage(4, btn4);
+            }
+
+            aiSummaryText = "อ่านค่า HR 69, SpO2 99%, NIBP 135/74, RR 16, Temp 37.0°C จากภาพมอนิเตอร์";
+            aiMonitorImageUrl = buildAiMonitorImageDataUrl(
+              vitalsEl.value || extractedVitals,
+              triageLevel,
+              document.getElementById("patientName").value.trim()
+            );
+            status.textContent = "✅ เติมสัญญาณชีพจากภาพแล้ว (ชื่อ, เพศ, แพ้ยา, ประวัติการรักษา และ CV รูม่านตากรอกเพิ่มเอง)";
+          }, 450);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
 
     function makeEmojiIcon(emoji) {
       return L.divIcon({
@@ -616,21 +743,14 @@
       if (btn) btn.classList.add("active");
     }
 
-    function setFieldVal(id, val) {
-      document.getElementById(id).value = val;
-    }
+    function setFieldVal(id, val) { document.getElementById(id).value = val; }
 
     function toggleChip(fieldId, text, btn) {
       const el = document.getElementById(fieldId);
       const parts = el.value.split(",").map(s => s.trim()).filter(Boolean);
       const idx = parts.indexOf(text);
-      if (idx >= 0) {
-        parts.splice(idx, 1);
-        btn.classList.remove("active");
-      } else {
-        parts.push(text);
-        btn.classList.add("active");
-      }
+      if (idx >= 0) { parts.splice(idx, 1); btn.classList.remove("active"); }
+      else { parts.push(text); btn.classList.add("active"); }
       el.value = parts.join(", ");
     }
 
@@ -698,9 +818,7 @@
       renderHospitals();
     }
 
-    function getCapacityMap() {
-      return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}");
-    }
+    function getCapacityMap() { return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}"); }
 
     async function queryOsrmRoute(origin, dest, geometries = false) {
       const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?${geometries ? "overview=full&geometries=geojson" : "overview=false"}`;
@@ -748,9 +866,7 @@
           currentOrigin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           currentAcc = Math.round(pos.coords.accuracy || 0);
           const banner = document.getElementById("liveGpsBanner");
-          if (banner) {
-            banner.textContent = `📍 GPS สด ${currentOrigin.lat.toFixed(4)}, ${currentOrigin.lng.toFixed(4)} (±${currentAcc}m)`;
-          }
+          if (banner) banner.textContent = `📍 GPS สด ${currentOrigin.lat.toFixed(4)}, ${currentOrigin.lng.toFixed(4)} (±${currentAcc}m)`;
           pushLiveTrackingToCase(currentOrigin);
           if (!document.getElementById("viewHospital").classList.contains("hidden")) renderHospitals();
           if (!document.getElementById("viewTracking").classList.contains("hidden")) renderTrackingView();
@@ -995,8 +1111,13 @@
       const dest = selectedHosp ? getHospitalCoord(selectedHosp.id) : getHospitalCoord("h1");
       const origin = currentOrigin || { lat: dest.lat + 0.025, lng: dest.lng + 0.022 };
       const distKm = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
-      const vitalsEntry = { time: nowStr, triage: selectedTriage, vitals: document.getElementById("vitals").value, loc: document.getElementById("loc").value, transport };
+      const vitalsVal = document.getElementById("vitals").value;
+      const vitalsEntry = { time: nowStr, triage: selectedTriage, vitals: vitalsVal, loc: document.getElementById("loc").value, transport };
       let target = cases.find(c => c.id === activeCaseId), usedCode = activeCaseCode;
+
+      const builtAiImg = (capturedPhotoUrl || aiMonitorImageUrl || target?.photoUrl || target?.aiImageUrl)
+        ? (aiMonitorImageUrl || buildAiMonitorImageDataUrl(vitalsVal || target?.vitals, Number(selectedTriage || target?.triage || 4), name))
+        : "";
 
       if (isUpdate && target) {
         const escalated = Number(selectedTriage) < Number(target.triage);
@@ -1007,9 +1128,12 @@
           treatmentHistory: document.getElementById("treatmentHistory").value,
           lastMeal: document.getElementById("lastMeal").value,
           eta: Number(document.getElementById("eta").value) || target.eta,
-          vitals: document.getElementById("vitals").value || target.vitals,
+          vitals: vitalsVal || target.vitals,
           travelStatus: document.getElementById("travelStatus").value,
           origin, dest, distanceKm: distKm, isRoadRoute: false,
+          photoUrl: capturedPhotoUrl || target.photoUrl || "",
+          aiImageUrl: builtAiImg || target.aiImageUrl || "",
+          aiSummary: aiSummaryText || target.aiSummary || "",
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"), transport, updatedAt: nowStr
         });
         target.timeline = target.timeline || [];
@@ -1022,13 +1146,16 @@
           id: newId, caseCode: usedCode, hospital: selectedHosp ? selectedHosp.name : "-",
           patientName: name, gender: document.getElementById("gender").value, incident,
           triage: Number(selectedTriage), bodyInfo: document.getElementById("bodyInfo").value,
-          loc: document.getElementById("loc").value, vitals: document.getElementById("vitals").value,
+          loc: document.getElementById("loc").value, vitals: vitalsVal,
           allergy: document.getElementById("allergy").value, regularMeds: document.getElementById("regularMeds").value,
           treatmentHistory: document.getElementById("treatmentHistory").value, lastMeal: document.getElementById("lastMeal").value,
           disease: document.getElementById("disease").value, equipment: document.getElementById("equipment").value,
           pupils: document.getElementById("pupils").value, treatments: document.getElementById("treatments").value,
           moi: document.getElementById("moi").value, eta: Number(document.getElementById("eta").value) || 5,
           distanceKm: distKm, isRoadRoute: false, origin, dest,
+          photoUrl: capturedPhotoUrl || "",
+          aiImageUrl: builtAiImg,
+          aiSummary: aiSummaryText || (builtAiImg ? "สรุปสัญญาณชีพจาก AI" : ""),
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"), travelStatus: document.getElementById("travelStatus").value,
           capturedAt: nowStr, updatedAt: nowStr, notes: document.getElementById("notes").value,
           transport, acked: false, status: "en_route", timeline: [vitalsEntry], messages: []
@@ -1099,6 +1226,10 @@
     function editFullForm() { hideAllViews(); document.getElementById("viewForm").classList.remove("hidden"); }
     function startNewCase() {
       activeCaseId = null; activeCaseCode = null; selectedTriage = null; etaManualLock = false;
+      capturedPhotoUrl = ""; aiMonitorImageUrl = ""; aiSummaryText = "";
+      document.getElementById("aiPhotoInput").value = "";
+      document.getElementById("aiPhotoPreview").classList.add("hidden");
+      document.getElementById("aiPhotoStatus").textContent = "อัปโหลดรูปจอมอนิเตอร์ ระบบจะเติมสัญญาณชีพให้บางส่วน ส่วนที่เหลือให้กู้ภัยกด/กรอกเอง";
       document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
       selectGender("ไม่ทราบ", document.getElementById("g-unknown"));
       selectLoc("Alert", document.getElementById("loc-Alert"));

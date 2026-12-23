@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RescueLink — ฝั่งกู้ภัย / รถพยาบาล</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f8fafc; color: #0f172a; padding-bottom: 48px; }
@@ -125,11 +127,15 @@
     }
     .track-status.acked { background: #dcfce7; color: #166534; }
     .track-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      margin-bottom: 12px; font-size: 13px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 10px; font-size: 13px;
     }
     .track-stat {
       background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;
+    }
+    .live-map-box {
+      width: 100%; height: 250px; border-radius: 10px; overflow: hidden;
+      border: 2px solid #cbd5e1; margin-bottom: 10px; background: #e2e8f0;
     }
   </style>
 </head>
@@ -342,7 +348,7 @@
 
   <div id="viewTracking" class="container hidden">
     <div class="track-header">
-      <div style="font-size:12px;opacity:.85;">⏳ รอการตอบรับจากโรงพยาบาล</div>
+      <div style="font-size:12px;opacity:.85;">⏳ รอการตอบรับจากโรงพยาบาล • ติดตามสดแบบเรียลไทม์</div>
       <div id="trackCaseCode" style="font-size:20px;font-weight:900;margin-top:2px;">เคส #1</div>
       <div id="trackHospital" style="font-size:14px;margin-top:4px;">ปลายทาง: -</div>
       <div id="trackAckBadge" class="track-status">รอโรงพยาบาลรับทราบ</div>
@@ -351,13 +357,23 @@
     <div class="card-box">
       <div class="track-grid">
         <div class="track-stat">
-          <div style="color:#64748b;">ETA ปัจจุบัน</div>
-          <div id="trackEta" style="font-size:20px;font-weight:900;">- นาที</div>
+          <div style="color:#64748b;font-size:12px;">ระยะทางที่เหลือ</div>
+          <div id="trackDist" style="font-size:18px;font-weight:900;">- km</div>
         </div>
         <div class="track-stat">
-          <div style="color:#64748b;">สถานะ / พิกัดรถ</div>
-          <div id="trackTravel" style="font-size:13px;font-weight:700;margin-top:4px;">-</div>
+          <div style="color:#64748b;font-size:12px;">ETA ปัจจุบัน</div>
+          <div id="trackEta" style="font-size:18px;font-weight:900;">- นาที</div>
         </div>
+        <div class="track-stat">
+          <div style="color:#64748b;font-size:12px;">อัปเดตล่าสุด</div>
+          <div id="trackUpdated" style="font-size:14px;font-weight:800;margin-top:3px;">-</div>
+        </div>
+      </div>
+
+      <div id="responderMap" class="live-map-box"></div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button type="button" class="btn-small" onclick="simulateApproach()">🚗 จำลองรถวิ่งเข้าใกล้ รพ. (+20%)</button>
+        <button type="button" class="btn-small" onclick="drawRouteFromCase(true)">🗺️ รีเฟรชเส้นทางถนน</button>
       </div>
 
       <div class="feedback-box" style="margin-top:0;">
@@ -496,6 +512,12 @@
     let etaManualLock = false;
     let lastOsrmAt = 0;
 
+    let liveMap = null;
+    let ambMarker = null;
+    let hospMarker = null;
+    let routeLayer = null;
+    let lastRouteKey = "";
+
     function getTrafficMultiplier() {
       const h = new Date().getHours();
       if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return 1.75;
@@ -534,6 +556,26 @@
       return Math.max(0, 2 * R * Math.asin(Math.sqrt(h)));
     }
 
+    function pushLiveTrackingToCase(origin) {
+      if (!activeCaseId) return;
+      const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
+      const target = cases.find(c => c.id === activeCaseId);
+      if (!target || !target.dest) return;
+
+      const distKm = Math.max(0.1, haversineKm(origin, target.dest) * 1.45);
+      const etaMin = etaManualLock
+        ? Number(document.getElementById("updEta")?.value || target.eta || 5)
+        : Math.max(1, Math.round((distKm / 28) * 60 * (getTrafficMultiplier() / 1.35)));
+      const nowTime = new Date().toLocaleTimeString("th-TH");
+
+      target.origin = { lat: origin.lat, lng: origin.lng };
+      target.distanceKm = Number(distKm.toFixed(1));
+      target.eta = etaMin;
+      target.gpsUpdatedAt = nowTime;
+      target.travelStatus = `ห่างอีก ${distKm.toFixed(1)} km • ถึงใน ~${etaMin} นาที`;
+      localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
+    }
+
     function startLiveGpsWatch() {
       if (!navigator.geolocation || watchId !== null) return;
       watchId = navigator.geolocation.watchPosition(
@@ -545,8 +587,12 @@
             const warn = currentAcc > 300 ? ` (⚠️ ±${currentAcc}m Wi-Fi/IP)` : ` (±${currentAcc}m)`;
             banner.textContent = `📍 GPS สด ${currentOrigin.lat.toFixed(4)}, ${currentOrigin.lng.toFixed(4)}${warn}`;
           }
+          pushLiveTrackingToCase(currentOrigin);
           if (!document.getElementById("viewHospital").classList.contains("hidden")) {
             renderHospitals();
+          }
+          if (!document.getElementById("viewTracking").classList.contains("hidden")) {
+            renderTrackingView();
           }
           if (selectedHosp && (Date.now() - lastOsrmAt > 12000)) {
             updateGpsEta(false);
@@ -617,10 +663,68 @@
       const accWarn = currentAcc > 300 ? ` • ⚠️ ±${currentAcc}m` : ` • ±${currentAcc}m`;
       const lockTag = etaManualLock ? " • 🔒 ล็อกค่าเอง" : "";
       document.getElementById("travelStatus").value =
-        `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (${km.toFixed(1)} km • ${source}${accWarn})`;
+        `ห่างอีก ${km.toFixed(1)} km • ถึงใน ~${etaMin} นาที (${source}${accWarn})`;
       if (gpsNote) {
         gpsNote.textContent = `GPS: ~${km.toFixed(1)} km → ${etaMin} นาที (${source}${accWarn}${lockTag})`;
       }
+    }
+
+    async function drawRouteFromCase(forceOsrm = false) {
+      if (!window.L || !activeCaseId) return;
+      const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
+      const c = cases.find(x => x.id === activeCaseId);
+      if (!c || !c.origin || !c.dest) return;
+
+      const origin = c.origin;
+      const dest = c.dest;
+
+      if (!liveMap) {
+        liveMap = L.map("responderMap").setView([origin.lat, origin.lng], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(liveMap);
+        ambMarker = L.marker([origin.lat, origin.lng]).addTo(liveMap).bindPopup("🚑 รถกู้ภัย");
+        hospMarker = L.marker([dest.lat, dest.lng]).addTo(liveMap).bindPopup(`🏥 ${c.hospital || "โรงพยาบาล"}`);
+      }
+
+      ambMarker.setLatLng([origin.lat, origin.lng]);
+      hospMarker.setLatLng([dest.lat, dest.lng]);
+
+      const key = `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}->${dest.lat.toFixed(3)},${dest.lng.toFixed(3)}`;
+      let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]];
+
+      if (netMode === 0 && (forceOsrm || key !== lastRouteKey)) {
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const line = data?.routes?.[0]?.geometry?.coordinates;
+          if (line && line.length) {
+            coords = line.map(([lng, lat]) => [lat, lng]);
+            lastRouteKey = key;
+          }
+        } catch (_) {}
+      }
+
+      if (routeLayer) routeLayer.setLatLngs(coords);
+      else routeLayer = L.polyline(coords, { color: "#dc2626", weight: 5 }).addTo(liveMap);
+
+      liveMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [28, 28] });
+      setTimeout(() => liveMap && liveMap.invalidateSize(), 120);
+    }
+
+    function simulateApproach() {
+      if (!activeCaseId) return;
+      const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
+      const c = cases.find(x => x.id === activeCaseId);
+      if (!c || !c.dest) return;
+      const baseOrigin = c.origin || currentOrigin || { lat: c.dest.lat + 0.03, lng: c.dest.lng + 0.03 };
+      const nextOrigin = {
+        lat: baseOrigin.lat + (c.dest.lat - baseOrigin.lat) * 0.25,
+        lng: baseOrigin.lng + (c.dest.lng - baseOrigin.lng) * 0.25
+      };
+      etaManualLock = false;
+      pushLiveTrackingToCase(nextOrigin);
+      renderTrackingView();
+      drawRouteFromCase(false);
     }
 
     function nextCaseCode() {
@@ -829,6 +933,9 @@
       document.getElementById("capturedAt").value = nowStr;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
       const transport = netMode === 0 ? "Online-Cloud" : (netMode === 1 ? "Radio-Gateway" : "Queued-Offline");
+      const dest = (selectedHosp && hospitalCoords[selectedHosp.id]) || hospitalCoords.h1;
+      const origin = currentOrigin || { lat: dest.lat + 0.025, lng: dest.lng + 0.022 };
+      const distKm = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
 
       const vitalsEntry = {
         time: nowStr,
@@ -851,6 +958,10 @@
         target.eta = Number(document.getElementById("eta").value) || target.eta;
         target.vitals = document.getElementById("vitals").value || target.vitals;
         target.travelStatus = document.getElementById("travelStatus").value;
+        target.origin = origin;
+        target.dest = dest;
+        target.distanceKm = distKm;
+        target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
         target.transport = transport;
         target.updatedAt = nowStr;
         target.timeline = target.timeline || [];
@@ -882,6 +993,10 @@
           treatments: document.getElementById("treatments").value,
           moi: document.getElementById("moi").value,
           eta: Number(document.getElementById("eta").value) || 5,
+          distanceKm: distKm,
+          origin,
+          dest,
+          gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"),
           travelStatus: document.getElementById("travelStatus").value,
           capturedAt: nowStr,
           updatedAt: nowStr,
@@ -917,6 +1032,7 @@
         document.getElementById("updNotes").value = c.notes || "";
       }
       renderTrackingView();
+      drawRouteFromCase(true);
     }
 
     function renderTrackingView() {
@@ -927,8 +1043,9 @@
 
       document.getElementById("trackCaseCode").textContent = `เคส ${c.caseCode || activeCaseCode} • ${c.patientName}`;
       document.getElementById("trackHospital").textContent = `ปลายทาง: ${c.hospital || "-"}`;
+      document.getElementById("trackDist").textContent = `${c.distanceKm ?? "-"} km`;
       document.getElementById("trackEta").textContent = `${c.eta || 5} นาที`;
-      document.getElementById("trackTravel").textContent = c.travelStatus || "กำลังเดินทาง";
+      document.getElementById("trackUpdated").textContent = c.gpsUpdatedAt || "-";
 
       const badge = document.getElementById("trackAckBadge");
       if (c.status === "completed") {
@@ -946,6 +1063,8 @@
       listEl.innerHTML = (c.messages && c.messages.length)
         ? c.messages.map(m => `<div class="feedback-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("")
         : `<div class="feedback-item">ยังไม่มีข้อความตอบกลับจากโรงพยาบาล</div>`;
+
+      drawRouteFromCase(false);
     }
 
     function sendUpdateFromTracking() {

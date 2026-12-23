@@ -38,8 +38,17 @@
 
     .search-box {
       width: 100%; padding: 12px 14px; font-size: 16px;
-      border: 2px solid #2563eb; border-radius: 10px; margin-bottom: 14px;
+      border: 2px solid #2563eb; border-radius: 10px; margin-bottom: 10px;
     }
+    .filter-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12px; color: #334155; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .radius-chip {
+      background: #e2e8f0; border: none; padding: 5px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer; color: #0f172a;
+    }
+    .radius-chip.active { background: #0f172a; color: #fff; }
     .hosp-card {
       background: #fff; border: 2px solid #dc2626; border-radius: 10px;
       padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
@@ -47,7 +56,7 @@
     }
     .hosp-card:hover { background: #fef2f2; }
     .hosp-name { font-size: 16px; font-weight: 700; color: #0f172a; }
-    .hosp-dist { font-size: 14px; font-weight: 700; color: #dc2626; white-space: nowrap; margin-left: 10px; }
+    .hosp-dist { font-size: 14px; font-weight: 700; color: #dc2626; white-space: nowrap; margin-left: 10px; text-align: right; }
 
     .selected-hosp {
       background: #e0f2fe; border-left: 4px solid #0284c7;
@@ -91,6 +100,7 @@
       margin-top: 6px; padding: 6px 10px; font-size: 13px;
       border: 1px solid #64748b; background: #f1f5f9; border-radius: 6px; cursor: pointer;
     }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .gps-note { margin-top: 4px; font-size: 12px; color: #475569; }
     .alert-box {
       padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; font-weight: 600;
@@ -192,7 +202,15 @@
   </div>
 
   <div id="viewHospital" class="container hidden">
-    <input type="text" id="searchInput" class="search-box" placeholder="🔍 ค้นหา" oninput="renderHospitals()" />
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 ค้นหาโรงพยาบาลรัฐ/เอกชน" oninput="renderHospitals()" />
+    <div class="filter-bar">
+      <div id="liveGpsBanner">📍 กำลังรอพิกัด GPS...</div>
+      <div style="display:flex;gap:4px;">
+        <button class="radius-chip active" id="rad5" onclick="setRadiusFilter(5)">ใน 5 km</button>
+        <button class="radius-chip" id="rad10" onclick="setRadiusFilter(10)">ใน 10 km</button>
+        <button class="radius-chip" id="radAll" onclick="setRadiusFilter(999)">ทั้งหมด</button>
+      </div>
+    </div>
     <div id="hospitalList"></div>
   </div>
 
@@ -201,21 +219,33 @@
       <div>ปลายทาง: <strong id="selectedHospName">-</strong></div>
       <button class="btn-link" onclick="showHospitalView()">เปลี่ยนโรงพยาบาลปลายทาง</button>
     </div>
-    <div class="case-chip" id="activeCaseChip">หมายเลขเคส: ยังไม่ได้ส่ง (สร้างอัตโนมัติเมื่อกดส่ง)</div>
+    <div class="case-chip" id="activeCaseChip">หมายเลขเคส: รอสร้างเมื่อกดส่ง</div>
 
     <div class="field">
       <label>1. ชื่อ-นามสกุลผู้ป่วย <span class="req">(ต้องระบุ)</span></label>
-      <input type="text" id="patientName" placeholder="กรอกชื่อ-นามสกุล หรือกดไม่ทราบชื่อ" />
-      <button type="button" class="btn-small" onclick="setUnknownName()">ไม่ทราบชื่อ</button>
+      <input type="text" id="patientName" placeholder="กรอกชื่อ-นามสกุล หรือกดปุ่มไม่ทราบชื่อด้านล่าง" />
+      <div class="btn-row">
+        <button type="button" class="btn-small" onclick="setUnknownName('male')">👨 ชายไม่ทราบชื่อ</button>
+        <button type="button" class="btn-small" onclick="setUnknownName('female')">👩 หญิงไม่ทราบชื่อ</button>
+      </div>
     </div>
 
     <div class="field">
-      <label>2. อุบัติเหตุ / เหตุที่เกิดขึ้น <span class="req">(ต้องระบุ)</span></label>
+      <label>2. เพศ <span class="imp">(สำคัญ)</span></label>
+      <select id="gender">
+        <option value="ไม่ระบุ">ไม่ระบุ</option>
+        <option value="ชาย">ชาย</option>
+        <option value="หญิง">หญิง</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>3. อุบัติเหตุ / เหตุที่เกิดขึ้น <span class="req">(ต้องระบุ)</span></label>
       <input type="text" id="incident" placeholder="เช่น รถชน, เป็นลม" />
     </div>
 
     <div class="field">
-      <label>3. ระดับความวิกฤตเบื้องต้น (Triage 5 ระดับสี) <span class="req">(ต้องระบุ)</span></label>
+      <label>4. ระดับความวิกฤตเบื้องต้น (Triage 5 ระดับสี) <span class="req">(ต้องระบุ)</span></label>
       <div class="triage-grid">
         <button type="button" class="triage-btn t1" onclick="selectTriage(1, this)">1 แดง<br>วิกฤต</button>
         <button type="button" class="triage-btn t2" onclick="selectTriage(2, this)">2 ส้ม<br>ฉุกเฉินมาก</button>
@@ -228,11 +258,11 @@
     <hr style="margin:16px 0;border:0;border-top:1px solid #cbd5e1;" />
 
     <div class="field">
-      <label>4. อายุ, น้ำหนัก, ส่วนสูง <span class="imp">(สำคัญ)</span></label>
+      <label>5. อายุ, น้ำหนัก, ส่วนสูง <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="bodyInfo" placeholder="เช่น 35 ปี, 70 กก., 172 ซม." />
     </div>
     <div class="field">
-      <label>5. ระดับความรู้สึกตัว <span class="imp">(สำคัญ)</span></label>
+      <label>6. ระดับความรู้สึกตัว <span class="imp">(สำคัญ)</span></label>
       <select id="loc">
         <option value="Alert">รู้สึกตัวดี (Alert)</option>
         <option value="Verbal">ตอบสนองต่อเสียง (Verbal)</option>
@@ -241,54 +271,62 @@
       </select>
     </div>
     <div class="field">
-      <label>6. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
+      <label>7. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="vitals" placeholder="เช่น 120/80, 95, 20, 98%, 36.8°C" />
     </div>
     <div class="field">
-      <label>7. การแพ้ยา <span class="imp">(สำคัญ)</span></label>
+      <label>8. ประวัติแพ้ยา <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="allergy" placeholder="เช่น ไม่ทราบ / ปฏิเสธ / แพ้ Penicillin" />
     </div>
     <div class="field">
-      <label>8. โรคประจำตัว <span class="imp">(สำคัญ)</span></label>
+      <label>9. ยาที่ใช้ประจำ <span class="imp">(สำคัญ)</span></label>
+      <input type="text" id="regularMeds" placeholder="เช่น ยาลดความดัน, อินซูลิน, ยาละลายลิ่มเลือด" />
+    </div>
+    <div class="field">
+      <label>10. อาหารและน้ำมื้อล่าสุด พร้อมช่วงเวลาที่กิน</label>
+      <input type="text" id="lastMeal" placeholder="เช่น ข้าวต้ม+น้ำเปล่า เมื่อ 18:30 น." />
+    </div>
+    <div class="field">
+      <label>11. โรคประจำตัว <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="disease" placeholder="เช่น เบาหวาน, ความดันโลหิตสูง" />
     </div>
     <div class="field">
-      <label>9. ความต้องการอุปกรณ์หรือทีมเฉพาะทาง <span class="imp">(สำคัญ)</span></label>
+      <label>12. ความต้องการอุปกรณ์หรือทีมเฉพาะทาง <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="equipment" placeholder="เช่น ทีม Stroke, เครื่องช่วยหายใจ" />
     </div>
     <div class="field">
-      <label>10. ผลการตรวจรูม่านตา <span class="imp">(สำคัญ)</span></label>
+      <label>13. ผลการตรวจรูม่านตา <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="pupils" placeholder="เช่น 3 mm RTL ทั้งสองข้าง" />
     </div>
 
     <div class="field">
-      <label>11. การรักษาที่ให้ไปแล้ว</label>
+      <label>14. การรักษาที่ให้ไปแล้ว</label>
       <input type="text" id="treatments" placeholder="เช่น ห้ามเลือด, ดามคอ, ให้ออกซิเจน" />
     </div>
     <div class="field">
-      <label>12. กลไกการบาดเจ็บ (Mechanism of Injury)</label>
+      <label>15. กลไกการบาดเจ็บ (Mechanism of Injury)</label>
       <input type="text" id="moi" placeholder="เช่น กระเด็นออกจากรถ" />
     </div>
     <div class="field">
-      <label>13. เวลาประมาณการถึงโรงพยาบาล (ETA นาที)</label>
+      <label>16. เวลาประมาณการถึงโรงพยาบาล (ETA นาที)</label>
       <input type="number" id="eta" value="5" />
       <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จาก GPS</button>
       <div class="gps-note" id="gpsStatus">GPS: รอคำนวณตามโรงพยาบาลที่เลือก</div>
     </div>
     <div class="field">
-      <label>14. ตำแหน่งหรือสถานะการเดินทางของรถพยาบาล</label>
+      <label>17. ตำแหน่งหรือสถานะการเดินทางของรถพยาบาล</label>
       <input type="text" id="travelStatus" value="กำลังเดินทางไปยังโรงพยาบาล" />
     </div>
     <div class="field">
-      <label>15. ภาพหรือคลิปสั้นที่จำเป็น (บีบอัด/คิวความสำคัญต่ำ)</label>
+      <label>18. ภาพหรือคลิปสั้นที่จำเป็น (บีบอัด/คิวความสำคัญต่ำ)</label>
       <input type="file" id="mediaFile" accept="image/*,video/*" />
     </div>
     <div class="field">
-      <label>16. เวลาเก็บข้อมูล (อัตโนมัติ)</label>
+      <label>19. เวลาเก็บข้อมูล (อัตโนมัติ)</label>
       <input type="text" id="capturedAt" readonly />
     </div>
     <div class="field">
-      <label>17. หมายเหตุเพิ่มเติม</label>
+      <label>20. หมายเหตุเพิ่มเติม</label>
       <textarea id="notes" rows="2" placeholder="รายละเอียดเพิ่มเติม"></textarea>
     </div>
 
@@ -305,7 +343,7 @@
   <div id="viewTracking" class="container hidden">
     <div class="track-header">
       <div style="font-size:12px;opacity:.85;">⏳ รอการตอบรับจากโรงพยาบาล</div>
-      <div id="trackCaseCode" style="font-size:20px;font-weight:900;margin-top:2px;">RL-...</div>
+      <div id="trackCaseCode" style="font-size:20px;font-weight:900;margin-top:2px;">เคส #1</div>
       <div id="trackHospital" style="font-size:14px;margin-top:4px;">ปลายทาง: -</div>
       <div id="trackAckBadge" class="track-status">รอโรงพยาบาลรับทราบ</div>
     </div>
@@ -380,12 +418,36 @@
 
   <script>
     const hospitals = [
-      { id: "h1", name: "โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย", dist: 1.7 },
-      { id: "h2", name: "โรงพยาบาลตำรวจ", dist: 2.0 },
-      { id: "h3", name: "โรงพยาบาลรามาธิบดี", dist: 2.2 },
-      { id: "h4", name: "โรงพยาบาลราชวิถี", dist: 3.0 },
-      { id: "h5", name: "โรงพยาบาลศิริราช", dist: 4.1 },
-      { id: "h6", name: "โรงพยาบาลพระมงกุฎเกล้า", dist: 5.2 }
+      { id: "h1", name: "โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย", type: "รัฐ", dist: 1.7 },
+      { id: "h2", name: "โรงพยาบาลตำรวจ", type: "รัฐ", dist: 2.0 },
+      { id: "h3", name: "โรงพยาบาลรามาธิบดี", type: "รัฐ", dist: 2.2 },
+      { id: "h4", name: "โรงพยาบาลราชวิถี", type: "รัฐ", dist: 3.0 },
+      { id: "h5", name: "โรงพยาบาลศิริราช", type: "รัฐ", dist: 4.1 },
+      { id: "h6", name: "โรงพยาบาลพระมงกุฎเกล้า", type: "รัฐ", dist: 5.2 },
+      { id: "p1", name: "โรงพยาบาลบำรุงราษฎร์ อินเตอร์เนชั่นแนล", type: "เอกชน", dist: 3.0 },
+      { id: "p2", name: "โรงพยาบาลสมิติเวช สุขุมวิท", type: "เอกชน", dist: 4.0 },
+      { id: "p3", name: "โรงพยาบาลเมดปาร์ค", type: "เอกชน", dist: 2.8 },
+      { id: "p4", name: "โรงพยาบาลกรุงเทพ", type: "เอกชน", dist: 5.5 },
+      { id: "p5", name: "โรงพยาบาลกรุงเทพคริสเตียน", type: "เอกชน", dist: 2.2 },
+      { id: "p6", name: "โรงพยาบาลบีเอ็นเอช (BNH)", type: "เอกชน", dist: 2.4 },
+      { id: "p7", name: "โรงพยาบาลเซนต์หลุยส์", type: "เอกชน", dist: 3.1 },
+      { id: "p8", name: "โรงพยาบาลพระราม 9", type: "เอกชน", dist: 4.8 },
+      { id: "p9", name: "โรงพยาบาลปิยะเวท", type: "เอกชน", dist: 5.2 },
+      { id: "p10", name: "โรงพยาบาลคามิลเลียน", type: "เอกชน", dist: 5.0 },
+      { id: "p11", name: "โรงพยาบาลพญาไท 1", type: "เอกชน", dist: 3.5 },
+      { id: "p12", name: "โรงพยาบาลพญาไท 2", type: "เอกชน", dist: 4.2 },
+      { id: "p13", name: "โรงพยาบาลพญาไท 3", type: "เอกชน", dist: 8.5 },
+      { id: "p14", name: "โรงพยาบาลเวชธานี", type: "เอกชน", dist: 11.2 },
+      { id: "p15", name: "โรงพยาบาลรามคำแหง", type: "เอกชน", dist: 11.8 },
+      { id: "p16", name: "โรงพยาบาลสมิติเวช ศรีนครินทร์", type: "เอกชน", dist: 12.1 },
+      { id: "p17", name: "โรงพยาบาลเกษมราษฎร์ รามคำแหง", type: "เอกชน", dist: 15.0 },
+      { id: "p18", name: "โรงพยาบาลวิภาวดี", type: "เอกชน", dist: 12.5 },
+      { id: "p19", name: "โรงพยาบาลเปาโล โชคชัย 4", type: "เอกชน", dist: 9.8 },
+      { id: "p20", name: "โรงพยาบาลไทยนครินทร์", type: "เอกชน", dist: 14.5 },
+      { id: "p21", name: "โรงพยาบาลสินแพทย์ รามอินทรา", type: "เอกชน", dist: 18.0 },
+      { id: "p22", name: "โรงพยาบาลธนบุรี", type: "เอกชน", dist: 5.5 },
+      { id: "p23", name: "โรงพยาบาลเจ้าพระยา", type: "เอกชน", dist: 7.4 },
+      { id: "p24", name: "โรงพยาบาลบางปะกอก 9 อินเตอร์เนชั่นแนล", type: "เอกชน", dist: 11.5 }
     ];
 
     const hospitalCoords = {
@@ -394,24 +456,51 @@
       h3: { lat: 13.7655, lng: 100.5269 },
       h4: { lat: 13.7647, lng: 100.5359 },
       h5: { lat: 13.7589, lng: 100.4859 },
-      h6: { lat: 13.7681, lng: 100.5349 }
+      h6: { lat: 13.7681, lng: 100.5349 },
+      p1: { lat: 13.7468, lng: 100.5535 },
+      p2: { lat: 13.7351, lng: 100.5764 },
+      p3: { lat: 13.7244, lng: 100.5567 },
+      p4: { lat: 13.7483, lng: 100.5835 },
+      p5: { lat: 13.7285, lng: 100.5312 },
+      p6: { lat: 13.7252, lng: 100.5341 },
+      p7: { lat: 13.7195, lng: 100.5245 },
+      p8: { lat: 13.7539, lng: 100.5714 },
+      p9: { lat: 13.7544, lng: 100.5791 },
+      p10: { lat: 13.7385, lng: 100.5861 },
+      p11: { lat: 13.7568, lng: 100.5378 },
+      p12: { lat: 13.7697, lng: 100.5409 },
+      p13: { lat: 13.7224, lng: 100.4648 },
+      p14: { lat: 13.7705, lng: 100.6371 },
+      p15: { lat: 13.7654, lng: 100.6429 },
+      p16: { lat: 13.7547, lng: 100.6471 },
+      p17: { lat: 13.7788, lng: 100.6787 },
+      p18: { lat: 13.8461, lng: 100.5625 },
+      p19: { lat: 13.7972, lng: 100.5974 },
+      p20: { lat: 13.6681, lng: 100.6346 },
+      p21: { lat: 13.8313, lng: 100.6634 },
+      p22: { lat: 13.7556, lng: 100.4789 },
+      p23: { lat: 13.7712, lng: 100.4694 },
+      p24: { lat: 13.6798, lng: 100.4718 }
     };
 
     let selectedHosp = null;
     let selectedTriage = null;
-    let unknownCount = 1;
     let netMode = 0;
     let activeCaseId = null;
     let activeCaseCode = null;
     let prevView = "viewHospital";
-    let gpsTimer = null;
+    let currentOrigin = null;
+    let currentAcc = 0;
+    let watchId = null;
+    let radiusKm = 5;
     let etaManualLock = false;
+    let lastOsrmAt = 0;
 
     function getTrafficMultiplier() {
       const h = new Date().getHours();
-      if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return 1.75; // ชั่วโมงเร่งด่วน
-      if (h >= 10 && h <= 16) return 1.35; // กลางวันทั่วไป
-      return 1.15; // กลางคืน/รถโล่ง
+      if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return 1.75;
+      if (h >= 10 && h <= 16) return 1.35;
+      return 1.15;
     }
 
     function bindEtaManualLock() {
@@ -420,6 +509,14 @@
         if (!el) return;
         el.addEventListener("input", () => { etaManualLock = true; });
       });
+    }
+
+    function setRadiusFilter(r) {
+      radiusKm = r;
+      document.getElementById("rad5").classList.toggle("active", r === 5);
+      document.getElementById("rad10").classList.toggle("active", r === 10);
+      document.getElementById("radAll").classList.toggle("active", r >= 999);
+      renderHospitals();
     }
 
     function getCapacityMap() {
@@ -437,89 +534,121 @@
       return Math.max(0, 2 * R * Math.asin(Math.sqrt(h)));
     }
 
-    async function updateGpsEta(manual = false) {
-      const gpsNote = document.getElementById("gpsStatus");
-      if (!selectedHosp || !hospitalCoords[selectedHosp.id]) return;
-      if (!navigator.geolocation) {
-        if (gpsNote) gpsNote.textContent = "GPS: เบราว์เซอร์ไม่รองรับ Geolocation";
-        return;
-      }
-      if (manual) etaManualLock = false;
-      if (gpsNote && manual) gpsNote.textContent = "GPS: กำลังดึงพิกัดและคำนวณเส้นทาง...";
-
-      navigator.geolocation.getCurrentPosition(
-        async pos => {
-          const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          const acc = Math.round(pos.coords.accuracy || 0);
-          const dest = hospitalCoords[selectedHosp.id];
-          const mult = getTrafficMultiplier();
-
-          const fallbackKm = Math.max(0.1, haversineKm(origin, dest) * 1.45);
-          const fallbackMin = Math.max(1, Math.round((fallbackKm / 28) * 60 * (mult / 1.35)));
-
-          let km = fallbackKm;
-          let etaMin = fallbackMin;
-          let source = "Haversine สำรอง";
-
-          if (netMode === 0) {
-            try {
-              const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=false`;
-              const controller = new AbortController();
-              const timer = setTimeout(() => controller.abort(), 4000);
-              const res = await fetch(url, { signal: controller.signal });
-              clearTimeout(timer);
-              const data = await res.json();
-              const route = data?.routes?.[0];
-              if (route && route.distance >= 0 && route.duration >= 0) {
-                km = Math.max(0.1, route.distance / 1000);
-                etaMin = Math.max(1, Math.round((route.duration / 60) * mult));
-                source = `OSRM ×${mult}`;
-              }
-            } catch (_) {}
+    function startLiveGpsWatch() {
+      if (!navigator.geolocation || watchId !== null) return;
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          currentOrigin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          currentAcc = Math.round(pos.coords.accuracy || 0);
+          const banner = document.getElementById("liveGpsBanner");
+          if (banner) {
+            const warn = currentAcc > 300 ? ` (⚠️ ±${currentAcc}m Wi-Fi/IP)` : ` (±${currentAcc}m)`;
+            banner.textContent = `📍 GPS สด ${currentOrigin.lat.toFixed(4)}, ${currentOrigin.lng.toFixed(4)}${warn}`;
           }
-
-          if (!etaManualLock) {
-            document.getElementById("eta").value = etaMin;
-            const updEta = document.getElementById("updEta");
-            if (updEta) updEta.value = etaMin;
+          if (!document.getElementById("viewHospital").classList.contains("hidden")) {
+            renderHospitals();
           }
-
-          const accWarn = acc > 300 ? ` • ⚠️ คลาดเคลื่อน ±${acc}m (อิง Wi-Fi/IP)` : ` • ±${acc}m`;
-          const lockTag = etaManualLock ? " • 🔒 ล็อกค่าเอง" : "";
-          document.getElementById("travelStatus").value =
-            `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (${km.toFixed(1)} km • ${source}${accWarn})`;
-          if (gpsNote) {
-            gpsNote.textContent = `GPS: ~${km.toFixed(1)} km → ${etaMin} นาที (${source}${accWarn}${lockTag})`;
+          if (selectedHosp && (Date.now() - lastOsrmAt > 12000)) {
+            updateGpsEta(false);
           }
         },
-        err => {
-          const reason = err && err.code === 1 ? "ถูกบล็อกสิทธิ์ Location" : "สัญญาณ GPS ไม่ออก/หมดเวลา";
-          if (gpsNote) gpsNote.textContent = `GPS: ${reason} — ใช้ค่า ETA เดิมได้ปกติ`;
+        () => {
+          const banner = document.getElementById("liveGpsBanner");
+          if (banner) banner.textContent = "📍 ดึง GPS ไม่ได้ (ใช้ระยะทางอ้างอิง)";
         },
-        { enableHighAccuracy: true, timeout: 7000, maximumAge: 10000 }
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
       );
     }
 
-    function generateCaseCode(existingCases) {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      const prefix = `RL-${y}${m}${d}-`;
+    async function updateGpsEta(manual = false) {
+      const gpsNote = document.getElementById("gpsStatus");
+      if (!selectedHosp || !hospitalCoords[selectedHosp.id]) return;
+      if (manual) etaManualLock = false;
+      if (!currentOrigin) {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            pos => {
+              currentOrigin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+              currentAcc = Math.round(pos.coords.accuracy || 0);
+              updateGpsEta(manual);
+            },
+            () => { if (gpsNote) gpsNote.textContent = "GPS: สัญญาณไม่ออก — ใช้ค่า ETA เดิมได้ปกติ"; },
+            { enableHighAccuracy: true, timeout: 6000 }
+          );
+        }
+        return;
+      }
+
+      lastOsrmAt = Date.now();
+      const origin = currentOrigin;
+      const dest = hospitalCoords[selectedHosp.id];
+      const mult = getTrafficMultiplier();
+
+      const fallbackKm = Math.max(0.1, haversineKm(origin, dest) * 1.45);
+      const fallbackMin = Math.max(1, Math.round((fallbackKm / 28) * 60 * (mult / 1.35)));
+
+      let km = fallbackKm;
+      let etaMin = fallbackMin;
+      let source = "Haversine สำรอง";
+
+      if (netMode === 0) {
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=false`;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 4000);
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
+          const data = await res.json();
+          const route = data?.routes?.[0];
+          if (route && route.distance >= 0 && route.duration >= 0) {
+            km = Math.max(0.1, route.distance / 1000);
+            etaMin = Math.max(1, Math.round((route.duration / 60) * mult));
+            source = `OSRM ×${mult}`;
+          }
+        } catch (_) {}
+      }
+
+      if (!etaManualLock) {
+        document.getElementById("eta").value = etaMin;
+        const updEta = document.getElementById("updEta");
+        if (updEta) updEta.value = etaMin;
+      }
+
+      const accWarn = currentAcc > 300 ? ` • ⚠️ ±${currentAcc}m` : ` • ±${currentAcc}m`;
+      const lockTag = etaManualLock ? " • 🔒 ล็อกค่าเอง" : "";
+      document.getElementById("travelStatus").value =
+        `GPS ${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)} (${km.toFixed(1)} km • ${source}${accWarn})`;
+      if (gpsNote) {
+        gpsNote.textContent = `GPS: ~${km.toFixed(1)} km → ${etaMin} นาที (${source}${accWarn}${lockTag})`;
+      }
+    }
+
+    function nextCaseCode() {
       const seq = Number(localStorage.getItem("rescuelink_case_seq") || "0") + 1;
       localStorage.setItem("rescuelink_case_seq", String(seq));
-      let code = `${prefix}${String(seq).padStart(3, "0")}`;
-      if (existingCases.some(c => c.caseCode === code)) {
-        code = `${prefix}${String(seq + 1).padStart(3, "0")}-${Math.floor(10 + Math.random() * 89)}`;
-      }
-      return code;
+      return `#${seq}`;
     }
 
     function updateCaseChip() {
       const el = document.getElementById("activeCaseChip");
+      const nextNum = Number(localStorage.getItem("rescuelink_case_seq") || "0") + 1;
       el.textContent = activeCaseCode
         ? `หมายเลขเคส: ${activeCaseCode}`
-        : "หมายเลขเคส: ยังไม่ได้ส่ง (สร้างอัตโนมัติเมื่อกดส่ง)";
+        : `หมายเลขเคส: ถัดไปคือ #${nextNum}`;
+    }
+
+    function setUnknownName(sex) {
+      if (sex === "male") {
+        const n = Number(localStorage.getItem("rescuelink_unknown_male_seq") || "0") + 1;
+        localStorage.setItem("rescuelink_unknown_male_seq", String(n));
+        document.getElementById("patientName").value = `ชายไม่ทราบชื่อ #${String(n).padStart(2, "0")}`;
+        document.getElementById("gender").value = "ชาย";
+      } else {
+        const n = Number(localStorage.getItem("rescuelink_unknown_female_seq") || "0") + 1;
+        localStorage.setItem("rescuelink_unknown_female_seq", String(n));
+        document.getElementById("patientName").value = `หญิงไม่ทราบชื่อ #${String(n).padStart(2, "0")}`;
+        document.getElementById("gender").value = "หญิง";
+      }
     }
 
     function hideAllViews() {
@@ -534,6 +663,7 @@
         localStorage.setItem("rescuelink_device_role", "responder");
         document.getElementById("userLabel").textContent = `• ${session.username}`;
         document.getElementById("sessionInfo").textContent = `ผู้ใช้งาน: ${session.username} | สถานะ: ยืนยัน OTP แล้ว (Auto-login ถาวร)`;
+        startLiveGpsWatch();
         showHospitalView();
       } else {
         hideAllViews();
@@ -611,24 +741,39 @@
     }
 
     function renderHospitals() {
-      const q = document.getElementById("searchInput").value.toLowerCase();
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const cap = getCapacityMap();
-      const list = hospitals
-        .filter(h => h.name.toLowerCase().includes(q))
-        .sort((a, b) => a.dist - b.dist);
+
+      let list = hospitals.map(h => {
+        const liveDist = (currentOrigin && hospitalCoords[h.id])
+          ? haversineKm(currentOrigin, hospitalCoords[h.id]) * 1.45
+          : h.dist;
+        return { ...h, liveDist };
+      });
+
+      if (q) {
+        list = list.filter(h => h.name.toLowerCase().includes(q));
+      } else {
+        list.sort((a, b) => a.liveDist - b.liveDist);
+        const within = list.filter(h => h.liveDist <= radiusKm);
+        list = within.length ? within : list.slice(0, 3);
+      }
+
+      list.sort((a, b) => a.liveDist - b.liveDist);
 
       document.getElementById("hospitalList").innerHTML = list.map(h => {
         const isFull = !!cap[h.id];
         const badge = isFull
           ? `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#fee2e2;color:#dc2626;">🔴 เต็ม / งดรับเคส</span>`
           : `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#dcfce7;color:#16a34a;">🟢 พร้อมรับเคสเพิ่ม</span>`;
+        const typeTag = `<span style="font-size:11px;color:#64748b;margin-left:6px;">(${h.type})</span>`;
         return `
           <div class="hosp-card" style="border-color:${isFull ? '#94a3b8' : '#dc2626'};opacity:${isFull ? '0.85' : '1'};" onclick="selectHospital('${h.id}')">
             <div>
-              <div class="hosp-name">${h.name}</div>
+              <div class="hosp-name">${h.name}${typeTag}</div>
               ${badge}
             </div>
-            <div class="hosp-dist">${h.dist} km</div>
+            <div class="hosp-dist">${h.liveDist.toFixed(1)} km</div>
           </div>
         `;
       }).join("");
@@ -649,19 +794,12 @@
       document.getElementById("viewForm").classList.remove("hidden");
       renderFeedback();
       updateGpsEta(false);
-      clearInterval(gpsTimer);
-      gpsTimer = setInterval(() => updateGpsEta(false), 15000);
     }
 
     function showHospitalView() {
-      clearInterval(gpsTimer);
       renderHospitals();
       hideAllViews();
       document.getElementById("viewHospital").classList.remove("hidden");
-    }
-
-    function setUnknownName() {
-      document.getElementById("patientName").value = `ชายไม่ทราบชื่อ #${String(unknownCount++).padStart(2, "0")}`;
     }
 
     function selectTriage(level, btn) {
@@ -707,6 +845,9 @@
         const escalated = Number(selectedTriage) < Number(target.triage);
         usedCode = target.caseCode || activeCaseCode;
         target.triage = Number(selectedTriage);
+        target.gender = document.getElementById("gender").value;
+        target.regularMeds = document.getElementById("regularMeds").value;
+        target.lastMeal = document.getElementById("lastMeal").value;
         target.eta = Number(document.getElementById("eta").value) || target.eta;
         target.vitals = document.getElementById("vitals").value || target.vitals;
         target.travelStatus = document.getElementById("travelStatus").value;
@@ -717,7 +858,7 @@
         if (escalated) target.acked = false;
       } else {
         const newId = Date.now().toString();
-        usedCode = generateCaseCode(cases);
+        usedCode = nextCaseCode();
         activeCaseId = newId;
         activeCaseCode = usedCode;
         updateCaseChip();
@@ -726,12 +867,15 @@
           caseCode: usedCode,
           hospital: selectedHosp ? selectedHosp.name : "-",
           patientName: name,
+          gender: document.getElementById("gender").value,
           incident,
           triage: Number(selectedTriage),
           bodyInfo: document.getElementById("bodyInfo").value,
           loc: document.getElementById("loc").value,
           vitals: document.getElementById("vitals").value,
           allergy: document.getElementById("allergy").value,
+          regularMeds: document.getElementById("regularMeds").value,
+          lastMeal: document.getElementById("lastMeal").value,
           disease: document.getElementById("disease").value,
           equipment: document.getElementById("equipment").value,
           pupils: document.getElementById("pupils").value,
@@ -754,8 +898,8 @@
       const box = document.getElementById("statusBox");
       box.classList.remove("hidden");
       box.textContent = netMode === 2
-        ? `หมายเลขเคส ${usedCode}: เก็บในคิว Store-and-Forward แล้ว`
-        : `หมายเลขเคส ${usedCode}: ส่งข้อมูลสำเร็จ (${transport})`;
+        ? `เคส ${usedCode}: เก็บในคิว Store-and-Forward แล้ว`
+        : `เคส ${usedCode}: ส่งข้อมูลสำเร็จ (${transport})`;
 
       openTrackingView();
     }
@@ -781,7 +925,7 @@
       const c = cases.find(x => x.id === activeCaseId);
       if (!c) return;
 
-      document.getElementById("trackCaseCode").textContent = `หมายเลขเคส: ${c.caseCode || activeCaseCode}`;
+      document.getElementById("trackCaseCode").textContent = `เคส ${c.caseCode || activeCaseCode} • ${c.patientName}`;
       document.getElementById("trackHospital").textContent = `ปลายทาง: ${c.hospital || "-"}`;
       document.getElementById("trackEta").textContent = `${c.eta || 5} นาที`;
       document.getElementById("trackTravel").textContent = c.travelStatus || "กำลังเดินทาง";
@@ -856,7 +1000,10 @@
       etaManualLock = false;
       updateCaseChip();
       document.getElementById("patientName").value = "";
+      document.getElementById("gender").value = "ไม่ระบุ";
       document.getElementById("incident").value = "";
+      document.getElementById("regularMeds").value = "";
+      document.getElementById("lastMeal").value = "";
       document.getElementById("notes").value = "";
       document.getElementById("statusBox").classList.add("hidden");
       document.getElementById("trackAlert").classList.add("hidden");
@@ -876,6 +1023,7 @@
     checkSession();
     bindEtaManualLock();
     setInterval(() => {
+      updateCaseChip();
       renderFeedback();
       renderTrackingView();
       if (!document.getElementById("viewHospital").classList.contains("hidden")) {

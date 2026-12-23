@@ -51,7 +51,26 @@
     .case-eta { font-size: 32px; font-weight: 900; text-align: right; white-space: nowrap; }
     .case-eta small { display: block; font-size: 13px; font-weight: 700; }
 
-    /* Doctor Detail Dashboard */
+    .gender-sym {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 999px; font-weight: 900; font-size: 18px; line-height: 1;
+      background: #fff;
+    }
+    .g-male { color: #2563eb; border: 2.5px solid #2563eb; }
+    .g-female { color: #db2777; border: 2.5px solid #db2777; }
+    .g-unknown { color: #475569; border: 2.5px solid #64748b; }
+
+    .img-toggle-bar { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .img-toggle-btn {
+      padding: 7px 12px; border-radius: 8px; border: 2px solid #cbd5e1;
+      background: #f8fafc; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .img-toggle-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .case-img-view {
+      width: 100%; max-height: 290px; object-fit: contain; background: #0f172a;
+      border-radius: 10px; border: 1px solid #cbd5e1;
+    }
+
     .doc-shell { max-width: 980px; }
     .doc-banner { border-radius: 14px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
     .doc-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
@@ -167,9 +186,37 @@
     let detailMap = null, detailAmbMarker = null, detailHospMarker = null, detailRouteLayer = null, detailRouteKey = "";
 
     function genderEmoji(g) {
-      if (g === "ชาย") return "👨";
-      if (g === "หญิง") return "👩";
-      return "❓";
+      if (g === "ชาย") return `<span class="gender-sym g-male" title="ชาย">♂</span>`;
+      if (g === "หญิง") return `<span class="gender-sym g-female" title="หญิง">♀</span>`;
+      return `<span class="gender-sym g-unknown" title="ไม่ทราบ">?</span>`;
+    }
+
+    function switchCaseImage(mode, id) {
+      const c = getCases().find(x => x.id === id);
+      const realImg = document.getElementById("detailCaseImg");
+      const aiImg = document.getElementById("detailAiImg");
+      const pair = document.getElementById("caseImgPair");
+      const cap = document.getElementById("detailImgCaption");
+      ["btnImgReal", "btnImgAi", "btnImgBoth"].forEach(k => document.getElementById(k)?.classList.remove("active"));
+      if (!c || !realImg || !aiImg) return;
+
+      if (mode === "both" && c.photoUrl && c.aiImageUrl) {
+        document.getElementById("btnImgBoth")?.classList.add("active");
+        pair.style.gridTemplateColumns = "1fr 1fr";
+        realImg.src = c.photoUrl; aiImg.src = c.aiImageUrl;
+        realImg.classList.remove("hidden"); aiImg.classList.remove("hidden");
+        if (cap) cap.textContent = "🪟 เปรียบเทียบภาพจริงจากรถกู้ภัยกับภาพ AI ที่สรุปค่ามอนิเตอร์";
+      } else if (mode === "ai" && c.aiImageUrl) {
+        document.getElementById("btnImgAi")?.classList.add("active");
+        pair.style.gridTemplateColumns = "1fr";
+        realImg.src = c.aiImageUrl; realImg.classList.remove("hidden"); aiImg.classList.add("hidden");
+        if (cap) cap.textContent = `🤖 ภาพ AI: ${c.aiSummary || "สรุปค่ามอนิเตอร์ให้อ่านง่าย"}`;
+      } else {
+        document.getElementById("btnImgReal")?.classList.add("active");
+        pair.style.gridTemplateColumns = "1fr";
+        realImg.src = c.photoUrl || c.aiImageUrl; realImg.classList.remove("hidden"); aiImg.classList.add("hidden");
+        if (cap) cap.textContent = "📷 รูปจริงที่เจ้าหน้าที่กู้ภัยอัปโหลด";
+      }
     }
 
     function makeEmojiIcon(emoji) {
@@ -307,7 +354,7 @@
         <div class="case-card t${c.triage || 5} ${!c.acked ? "blink" : ""}" onclick="openDetail('${c.id}')">
           <div>
             <div class="case-code">เคส ${c.caseCode || ""} ${!c.acked ? "• 🔔 รอรับทราบ" : "• ✅ รับทราบแล้ว"} ${c.distanceKm != null ? `• ${c.distanceKm} km` : ""}</div>
-            <div class="case-name"><span>${genderEmoji(c.gender)}</span><span>${c.patientName}</span></div>
+            <div class="case-name">${genderEmoji(c.gender)}<span>${c.patientName}</span></div>
             <div class="case-sub">${c.gender || "ไม่ทราบ"} • ${c.incident} • ${c.travelStatus || ""}</div>
           </div>
           <div class="case-eta">${c.eta || 5} นาที<small>ETA</small></div>
@@ -361,7 +408,9 @@
         <div class="doc-banner t${c.triage || 5}">
           <div>
             <div style="font-size:12px;font-weight:800;opacity:.9;">เคส ${c.caseCode || ""} • ${c.incident}</div>
-            <div style="font-size:28px;font-weight:900;margin-top:2px;">${genderEmoji(c.gender)} ${c.patientName} <span style="font-size:16px;">(${c.gender || "ไม่ทราบ"})</span></div>
+            <div style="font-size:28px;font-weight:900;margin-top:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${genderEmoji(c.gender)} <span>${c.patientName}</span> <span style="font-size:16px;">(${c.gender || "ไม่ทราบ"})</span>
+            </div>
             <div style="font-size:13px;margin-top:4px;">${c.bodyInfo || "-"} • ปลายทาง: ${c.hospital || "-"}</div>
           </div>
           <div style="text-align:right;">
@@ -374,7 +423,7 @@
         <div class="doc-grid-4">
           <div class="doc-card"><div class="doc-label">LOC</div><div class="doc-val big">${c.loc || "-"}</div></div>
           <div class="doc-card"><div class="doc-label">สัญญาณชีพ</div><div class="doc-val">${c.vitals || "-"}</div></div>
-          <div class="doc-card"><div class="doc-label">รูม่านตา</div><div class="doc-val">${c.pupils || "-"}</div></div>
+          <div class="doc-card"><div class="doc-label">รูม่านตา (ค่า CV)</div><div class="doc-val">${c.pupils || "-"}</div></div>
           <div class="doc-card"><div class="doc-label">รักษาไปแล้ว</div><div class="doc-val">${c.treatments || "-"}</div></div>
         </div>
 
@@ -389,6 +438,23 @@
           <div class="doc-card"><div class="doc-label">🚑 ทีม / อุปกรณ์ที่ขอ</div><div class="doc-val">${c.equipment || "-"}</div></div>
           <div class="doc-card"><div class="doc-label">🍽️ มื้อล่าสุด / MOI</div><div class="doc-val">${c.lastMeal || "-"} • ${c.moi || "-"}</div></div>
         </div>
+
+        ${(c.photoUrl || c.aiImageUrl) ? `
+        <div class="doc-card" style="margin-bottom:12px;">
+          <div class="doc-label">🖼️ ภาพประกอบเคส (รูปจริงจากกู้ภัย + ภาพ AI สร้างให้ดูง่าย)</div>
+          <div class="img-toggle-bar">
+            <button type="button" class="img-toggle-btn active" id="btnImgReal" onclick="switchCaseImage('real', '${c.id}')">📷 รูปจริงจากกู้ภัย</button>
+            <button type="button" class="img-toggle-btn" id="btnImgAi" onclick="switchCaseImage('ai', '${c.id}')">🤖 ภาพ AI มอนิเตอร์</button>
+            <button type="button" class="img-toggle-btn" id="btnImgBoth" onclick="switchCaseImage('both', '${c.id}')">🪟 ดูคู่กัน</button>
+          </div>
+          <div id="caseImgPair" style="display:grid;grid-template-columns:1fr;gap:10px;">
+            <img id="detailCaseImg" class="case-img-view" src="${c.photoUrl || c.aiImageUrl}" alt="ภาพเคส" />
+            <img id="detailAiImg" class="case-img-view hidden" src="${c.aiImageUrl || c.photoUrl}" alt="ภาพ AI" />
+          </div>
+          <div id="detailImgCaption" style="font-size:12px;color:#475569;margin-top:6px;">
+            ${c.aiSummary || "สลับดูรูปจริงหรือภาพจำลอง AI ได้ทันที"}
+          </div>
+        </div>` : ""}
 
         <div class="doc-card" style="margin-bottom:12px;">
           <div class="doc-label">🚐 ตำแหน่งรถตู้กู้ภัยแบบสด</div>

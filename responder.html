@@ -688,7 +688,7 @@
       ambMarker.setLatLng([origin.lat, origin.lng]);
       hospMarker.setLatLng([dest.lat, dest.lng]);
 
-      const key = `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}->${dest.lat.toFixed(3)},${dest.lng.toFixed(3)}`;
+      const key = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${dest.lat.toFixed(4)},${dest.lng.toFixed(4)}`;
       let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]];
 
       if (netMode === 0 && (forceOsrm || key !== lastRouteKey)) {
@@ -696,10 +696,22 @@
           const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
           const res = await fetch(url);
           const data = await res.json();
-          const line = data?.routes?.[0]?.geometry?.coordinates;
-          if (line && line.length) {
-            coords = line.map(([lng, lat]) => [lat, lng]);
+          const route = data?.routes?.[0];
+          if (route && route.geometry?.coordinates?.length) {
+            coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
             lastRouteKey = key;
+
+            const realKm = Number((route.distance / 1000).toFixed(1));
+            const realEta = Math.max(1, Math.round((route.duration / 60) * getTrafficMultiplier()));
+            c.distanceKm = realKm;
+            if (!etaManualLock) c.eta = realEta;
+            c.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
+            c.travelStatus = `ห่างอีก ${realKm} km • ถึงใน ~${c.eta} นาที (OSRM)`;
+            localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
+
+            document.getElementById("trackDist").textContent = `${realKm} km`;
+            document.getElementById("trackEta").textContent = `${c.eta} นาที`;
+            document.getElementById("trackUpdated").textContent = c.gpsUpdatedAt;
           }
         } catch (_) {}
       }
@@ -724,7 +736,7 @@
       etaManualLock = false;
       pushLiveTrackingToCase(nextOrigin);
       renderTrackingView();
-      drawRouteFromCase(false);
+      drawRouteFromCase(true);
     }
 
     function nextCaseCode() {

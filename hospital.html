@@ -14,7 +14,7 @@
       background: #0f172a; padding: 20px;
     }
     .login-card {
-      width: 100%; max-width: 420px; background: #ffffff; border-radius: 14px; padding: 24px;
+      width: 100%; max-width: 440px; background: #ffffff; border-radius: 14px; padding: 24px;
       box-shadow: 0 20px 40px rgba(0,0,0,0.35);
     }
     .login-card h2 { margin: 0 0 6px; }
@@ -91,6 +91,7 @@
     .btn-div { background: #d97706; color: #fff; }
     .btn-done { background: #16a34a; color: #fff; }
     .btn-back { background: #e2e8f0; color: #0f172a; }
+    .btn-reset { background: #dc2626; color: #fff; }
     .msg-item { background: #f8fafc; border-left: 4px solid #2563eb; padding: 8px 12px; margin-top: 8px; border-radius: 6px; font-size: 13px; }
     .timeline-item { background: #fff7ed; border-left: 4px solid #f97316; padding: 8px 12px; margin-top: 6px; border-radius: 6px; font-size: 13px; }
   </style>
@@ -111,14 +112,10 @@
       </div>
       <button class="btn btn-primary" onclick="hospitalLogin()">เข้าสู่ระบบ</button>
 
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#475569;line-height:1.6;">
-        <strong>รหัสอ้างอิงสำหรับทดสอบ:</strong><br>
-        • <code>BA0013775</code> = โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย<br>
-        • <code>BA0013776</code> = โรงพยาบาลตำรวจ<br>
-        • <code>BA0013777</code> = โรงพยาบาลรามาธิบดี<br>
-        • <code>BA0013778</code> = โรงพยาบาลราชวิถี<br>
-        • <code>BA0013779</code> = โรงพยาบาลศิริราช<br>
-        • <code>BA0013780</code> = โรงพยาบาลพระมงกุฎเกล้า
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#475569;line-height:1.5;max-height:140px;overflow-y:auto;">
+        <strong>รหัสอ้างอิงตัวอย่าง:</strong><br>
+        • รัฐ: <code>BA0013775</code> จุฬาฯ • <code>BA0013776</code> ตำรวจ • <code>BA0013777</code> รามาฯ • <code>BA0013778</code> ราชวิถี • <code>BA0013779</code> ศิริราช • <code>BA0013780</code> พระมงกุฎฯ<br>
+        • เอกชน: <code>BP0000001</code> บำรุงราษฎร์ • <code>BP0000002</code> สมิติเวช สุขุมวิท • <code>BP0000003</code> เมดปาร์ค • <code>BP0000004</code> กรุงเทพ • <code>BP0000005</code>–<code>BP0000024</code> ตามลำดับ
       </div>
     </div>
   </div>
@@ -190,6 +187,16 @@
         <div class="panel">
           <h3>ตั้งค่าสถานพยาบาล</h3>
           <p id="hospSessionText">รหัสสถานพยาบาล: -</p>
+          <hr style="margin:16px 0;border:0;border-top:1px solid #e2e8f0;" />
+          <h4>รีเซ็ตเลขรันระบบ (มีผลทันทีทั้งฝั่งกู้ภัยและโรงพยาบาล)</h4>
+          <p id="counterStatus" style="font-size:13px;color:#475569;"></p>
+          <div class="row">
+            <button class="btn btn-reset" onclick="resetCounter('case')">รีเซ็ตหมายเลขเคส (#1)</button>
+            <button class="btn btn-reset" onclick="resetCounter('male')">รีเซ็ตชายไม่ทราบชื่อ (#01)</button>
+            <button class="btn btn-reset" onclick="resetCounter('female')">รีเซ็ตหญิงไม่ทราบชื่อ (#01)</button>
+            <button class="btn btn-adv" onclick="resetCounter('all')">รีเซ็ตเลขรันทั้งหมด</button>
+          </div>
+          <hr style="margin:16px 0;border:0;border-top:1px solid #e2e8f0;" />
           <button class="btn btn-back" onclick="hospitalLogout()">ออกจากระบบ (Log out)</button>
         </div>
       </section>
@@ -204,7 +211,31 @@
       BA0013777: { id: "h3", name: "โรงพยาบาลรามาธิบดี" },
       BA0013778: { id: "h4", name: "โรงพยาบาลราชวิถี" },
       BA0013779: { id: "h5", name: "โรงพยาบาลศิริราช" },
-      BA0013780: { id: "h6", name: "โรงพยาบาลพระมงกุฎเกล้า" }
+      BA0013780: { id: "h6", name: "โรงพยาบาลพระมงกุฎเกล้า" },
+      BP0000001: { id: "p1", name: "โรงพยาบาลบำรุงราษฎร์ อินเตอร์เนชั่นแนล" },
+      BP0000002: { id: "p2", name: "โรงพยาบาลสมิติเวช สุขุมวิท" },
+      BP0000003: { id: "p3", name: "โรงพยาบาลเมดปาร์ค" },
+      BP0000004: { id: "p4", name: "โรงพยาบาลกรุงเทพ" },
+      BP0000005: { id: "p5", name: "โรงพยาบาลกรุงเทพคริสเตียน" },
+      BP0000006: { id: "p6", name: "โรงพยาบาลบีเอ็นเอช (BNH)" },
+      BP0000007: { id: "p7", name: "โรงพยาบาลเซนต์หลุยส์" },
+      BP0000008: { id: "p8", name: "โรงพยาบาลพระราม 9" },
+      BP0000009: { id: "p9", name: "โรงพยาบาลปิยะเวท" },
+      BP0000010: { id: "p10", name: "โรงพยาบาลคามิลเลียน" },
+      BP0000011: { id: "p11", name: "โรงพยาบาลพญาไท 1" },
+      BP0000012: { id: "p12", name: "โรงพยาบาลพญาไท 2" },
+      BP0000013: { id: "p13", name: "โรงพยาบาลพญาไท 3" },
+      BP0000014: { id: "p14", name: "โรงพยาบาลเวชธานี" },
+      BP0000015: { id: "p15", name: "โรงพยาบาลรามคำแหง" },
+      BP0000016: { id: "p16", name: "โรงพยาบาลสมิติเวช ศรีนครินทร์" },
+      BP0000017: { id: "p17", name: "โรงพยาบาลเกษมราษฎร์ รามคำแหง" },
+      BP0000018: { id: "p18", name: "โรงพยาบาลวิภาวดี" },
+      BP0000019: { id: "p19", name: "โรงพยาบาลเปาโล โชคชัย 4" },
+      BP0000020: { id: "p20", name: "โรงพยาบาลไทยนครินทร์" },
+      BP0000021: { id: "p21", name: "โรงพยาบาลสินแพทย์ รามอินทรา" },
+      BP0000022: { id: "p22", name: "โรงพยาบาลธนบุรี" },
+      BP0000023: { id: "p23", name: "โรงพยาบาลเจ้าพระยา" },
+      BP0000024: { id: "p24", name: "โรงพยาบาลบางปะกอก 9 อินเตอร์เนชั่นแนล" }
     };
 
     let soundEnabled = false;
@@ -233,6 +264,27 @@
         box.style.color = "#d97706";
         box.textContent = "ไม่พบในรายชื่อหลัก (จะผูกกับ h1 ชั่วคราว)";
       }
+    }
+
+    function updateCounterStatus() {
+      const el = document.getElementById("counterStatus");
+      if (!el) return;
+      const cSeq = Number(localStorage.getItem("rescuelink_case_seq") || "0");
+      const mSeq = Number(localStorage.getItem("rescuelink_unknown_male_seq") || "0");
+      const fSeq = Number(localStorage.getItem("rescuelink_unknown_female_seq") || "0");
+      el.textContent = `เลขล่าสุดตอนนี้ — เคส: #${cSeq} | ชายไม่ทราบชื่อ: #${String(mSeq).padStart(2, "0")} | หญิงไม่ทราบชื่อ: #${String(fSeq).padStart(2, "0")}`;
+    }
+
+    function resetCounter(type) {
+      const msg = type === "all"
+        ? "ต้องการรีเซ็ตเลขรันทั้งหมดกลับไปเริ่มที่ 1 ใช่หรือไม่?"
+        : "ต้องการรีเซ็ตเลขรันนี้กลับไปเริ่มที่ 1 ใช่หรือไม่?";
+      if (!confirm(msg)) return;
+      if (type === "case" || type === "all") localStorage.setItem("rescuelink_case_seq", "0");
+      if (type === "male" || type === "all") localStorage.setItem("rescuelink_unknown_male_seq", "0");
+      if (type === "female" || type === "all") localStorage.setItem("rescuelink_unknown_female_seq", "0");
+      updateCounterStatus();
+      alert("รีเซ็ตเลขรันเรียบร้อยแล้ว (ครั้งถัดไปจะเริ่มจาก 1)");
     }
 
     function getCapacityMap() {
@@ -278,6 +330,7 @@
         document.getElementById("hospSessionText").textContent =
           `โรงพยาบาล: ${info.name} | รหัส 9 หลัก: ${sess.hcode} (จดจำ Session ถาวร)`;
         updateCapacityUI();
+        updateCounterStatus();
         renderBoard();
       } else {
         document.getElementById("loginWrap").classList.remove("hidden");
@@ -290,7 +343,7 @@
       const hcode = document.getElementById("hcodeInput").value.trim().toUpperCase();
       const pass = document.getElementById("hpassInput").value;
       if (hcode.length !== 9 || !pass) {
-        alert("กรุณากรอกรหัสสถานพยาบาล 9 หลัก (เช่น BA0013775) และ password");
+        alert("กรุณากรอกรหัสสถานพยาบาล 9 หลัก (เช่น BA0013775 หรือ BP0000001) และ password");
         return;
       }
       const info = resolveHospitalByCode(hcode);
@@ -396,6 +449,7 @@
       if (tab === "home") renderBoard();
       if (tab === "history") renderHistory();
       if (tab === "otp") renderOtpRequests();
+      if (tab === "settings") updateCounterStatus();
     }
 
     function renderBoard() {
@@ -417,13 +471,13 @@
 
       box.innerHTML = cases.map(c => {
         const needAck = !c.acked;
-        const codeText = c.caseCode || `CASE-${c.id.slice(-4)}`;
+        const codeText = c.caseCode || `#${c.id.slice(-3)}`;
         return `
           <div class="case-card t${c.triage || 5} ${needAck ? "blink" : ""}" onclick="openDetail('${c.id}')">
             <div>
-              <div class="case-code">เลขเคส: ${codeText} ${needAck ? "• 🔔 กำลังเตือน" : "• ✅ รับทราบแล้ว"}</div>
+              <div class="case-code">เคส ${codeText} ${needAck ? "• 🔔 กำลังเตือน" : "• ✅ รับทราบแล้ว"}</div>
               <div class="case-name">${c.patientName}</div>
-              <div class="case-sub">${c.incident} • ${c.travelStatus || "กำลังเดินทาง"} • ${c.transport || "Online-Cloud"}</div>
+              <div class="case-sub">${c.gender || "ไม่ระบุ"} • ${c.incident} • ${c.travelStatus || "กำลังเดินทาง"}</div>
             </div>
             <div class="case-eta">${c.eta || 5} นาที<small>เวลาที่จะถึง</small></div>
           </div>
@@ -435,21 +489,23 @@
       const c = getCases().find(x => x.id === id);
       if (!c) return;
 
-      const codeText = c.caseCode || `CASE-${c.id.slice(-4)}`;
+      const codeText = c.caseCode || `#${c.id.slice(-3)}`;
       const msgs = (c.messages || []).map(m => `<div class="msg-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("");
       const timeline = (c.timeline || []).map(t => `<div class="timeline-item"><strong>${t.time}</strong> — Triage ${t.triage} | Vitals: ${t.vitals || "-"} | LOC: ${t.loc || "-"} (${t.transport || "-"})</div>`).join("");
 
       document.getElementById("detailBox").innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <div>
-            <div class="case-code" style="margin-bottom:4px;">เลขเคส: ${codeText}</div>
-            <h2 style="margin:0;">${c.patientName}</h2>
+            <div class="case-code" style="margin-bottom:4px;">เคส ${codeText}</div>
+            <h2 style="margin:0;">${c.patientName} <span style="font-size:16px;color:#475569;">(${c.gender || "ไม่ระบุ"})</span></h2>
           </div>
           <button class="btn btn-back" onclick="switchTab('home')">← กลับหน้า Home</button>
         </div>
         <p><strong>เหตุการณ์:</strong> ${c.incident} | <strong>ปลายทาง:</strong> ${c.hospital || "-"} | <strong>ETA:</strong> ${c.eta} นาที</p>
         <p><strong>อายุ/น้ำหนัก/ส่วนสูง:</strong> ${c.bodyInfo || "-"} | <strong>LOC:</strong> ${c.loc || "-"} | <strong>รูม่านตา:</strong> ${c.pupils || "-"}</p>
-        <p><strong>สัญญาณชีพ:</strong> ${c.vitals || "-"} | <strong>แพ้ยา:</strong> ${c.allergy || "-"} | <strong>โรคประจำตัว:</strong> ${c.disease || "-"}</p>
+        <p><strong>สัญญาณชีพ:</strong> ${c.vitals || "-"} | <strong>โรคประจำตัว:</strong> ${c.disease || "-"}</p>
+        <p><strong>ประวัติแพ้ยา:</strong> ${c.allergy || "-"} | <strong>ยาที่ใช้ประจำ:</strong> ${c.regularMeds || "-"}</p>
+        <p><strong>อาหารและน้ำมื้อล่าสุด + เวลา:</strong> ${c.lastMeal || "-"}</p>
         <p><strong>อุปกรณ์/ทีมเฉพาะทาง:</strong> ${c.equipment || "-"} | <strong>การรักษาที่ให้ไปแล้ว:</strong> ${c.treatments || "-"} | <strong>MOI:</strong> ${c.moi || "-"}</p>
         <p><strong>หมายเหตุ:</strong> ${c.notes || "-"}</p>
 
@@ -524,7 +580,7 @@
     function renderHistory() {
       const list = getCases().filter(c => c.status === "completed");
       document.getElementById("historyList").innerHTML = list.length
-        ? list.map(c => `<div class="msg-item"><strong>[${c.caseCode || `CASE-${c.id.slice(-4)}`}] ${c.patientName}</strong> — ${c.incident} (ยืนยันรับตัวแล้ว)</div>`).join("")
+        ? list.map(c => `<div class="msg-item"><strong>[เคส ${c.caseCode || `#${c.id.slice(-3)}`}] ${c.patientName}</strong> (${c.gender || "ไม่ระบุ"}) — ${c.incident} (ยืนยันรับตัวแล้ว)</div>`).join("")
         : "<p>ยังไม่มีเคสในประวัติ</p>";
     }
     function renderOtpRequests() {
@@ -557,6 +613,9 @@
       }
       if (!document.getElementById("tab-otp").classList.contains("hidden")) {
         renderOtpRequests();
+      }
+      if (!document.getElementById("tab-settings").classList.contains("hidden")) {
+        updateCounterStatus();
       }
     }, 1500);
   </script>

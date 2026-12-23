@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RescueLink — โรงพยาบาล Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; display: flex; min-height: 100vh; background: #f1f5f9; color: #0f172a; }
@@ -94,6 +96,10 @@
     .btn-reset { background: #dc2626; color: #fff; }
     .msg-item { background: #f8fafc; border-left: 4px solid #2563eb; padding: 8px 12px; margin-top: 8px; border-radius: 6px; font-size: 13px; }
     .timeline-item { background: #fff7ed; border-left: 4px solid #f97316; padding: 8px 12px; margin-top: 6px; border-radius: 6px; font-size: 13px; }
+    .detail-map-box {
+      width: 100%; height: 280px; border-radius: 10px; overflow: hidden;
+      border: 2px solid #cbd5e1; margin: 12px 0; background: #e2e8f0;
+    }
   </style>
 </head>
 <body>
@@ -241,6 +247,12 @@
     let soundEnabled = false;
     let lastCount = 0;
     let alarmTimer = null;
+    let activeDetailId = null;
+    let detailMap = null;
+    let detailAmbMarker = null;
+    let detailHospMarker = null;
+    let detailRouteLayer = null;
+    let detailRouteKey = "";
 
     function resolveHospitalByCode(hcode) {
       const code = (hcode || "").trim().toUpperCase();
@@ -439,6 +451,7 @@
     function saveCases(list) { localStorage.setItem("rescuelink_cases", JSON.stringify(list)); }
 
     function switchTab(tab) {
+      if (tab !== "detail") activeDetailId = null;
       ["home", "detail", "history", "otp", "settings"].forEach(t => {
         document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
       });
@@ -472,10 +485,11 @@
       box.innerHTML = cases.map(c => {
         const needAck = !c.acked;
         const codeText = c.caseCode || `#${c.id.slice(-3)}`;
+        const distText = c.distanceKm != null ? ` • ห่าง ${c.distanceKm} km` : "";
         return `
           <div class="case-card t${c.triage || 5} ${needAck ? "blink" : ""}" onclick="openDetail('${c.id}')">
             <div>
-              <div class="case-code">เคส ${codeText} ${needAck ? "• 🔔 กำลังเตือน" : "• ✅ รับทราบแล้ว"}</div>
+              <div class="case-code">เคส ${codeText} ${needAck ? "• 🔔 กำลังเตือน" : "• ✅ รับทราบแล้ว"}${distText}</div>
               <div class="case-name">${c.patientName}</div>
               <div class="case-sub">${c.gender || "ไม่ระบุ"} • ${c.incident} • ${c.travelStatus || "กำลังเดินทาง"}</div>
             </div>
@@ -485,9 +499,76 @@
       }).join("");
     }
 
+    function haversineKm(a, b) {
+      const R = 6371;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      return Math.max(0, 2 * R * Math.asin(Math.sqrt(h)));
+    }
+
+    function simulateCaseApproach(id) {
+      const cases = getCases();
+      const c = cases.find(x => x.id === id);
+      if (!c || !c.origin || !c.dest) return;
+      c.origin = {
+        lat: c.origin.lat + (c.dest.lat - c.origin.lat) * 0.25,
+        lng: c.origin.lng + (c.dest.lng - c.origin.lng) * 0.25
+      };
+      const distKm = Math.max(0.1, haversineKm(c.origin, c.dest) * 1.45);
+      c.distanceKm = Number(distKm.toFixed(1));
+      c.eta = Math.max(1, Math.round((distKm / 28) * 60));
+      c.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
+      c.travelStatus = `ห่างอีก ${c.distanceKm} km • ถึงใน ~${c.eta} นาที`;
+      saveCases(cases);
+      openDetail(id);
+    }
+
+    async function drawDetailMap(c, forceOsrm = false) {
+      if (!window.L || !c || !c.origin || !c.dest) return;
+      const origin = c.origin;
+      const dest = c.dest;
+
+      if (!detailMap) {
+        detailMap = L.map("detailMap").setView([origin.lat, origin.lng], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(detailMap);
+        detailAmbMarker = L.marker([origin.lat, origin.lng]).addTo(detailMap).bindPopup("🚑 รถกู้ภัย");
+        detailHospMarker = L.marker([dest.lat, dest.lng]).addTo(detailMap).bindPopup(`🏥 ${c.hospital || "โรงพยาบาล"}`);
+      }
+
+      detailAmbMarker.setLatLng([origin.lat, origin.lng]);
+      detailHospMarker.setLatLng([dest.lat, dest.lng]);
+
+      const key = `${origin.lat.toFixed(3)},${origin.lng.toFixed(3)}->${dest.lat.toFixed(3)},${dest.lng.toFixed(3)}`;
+      let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]];
+
+      if (forceOsrm || key !== detailRouteKey) {
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const line = data?.routes?.[0]?.geometry?.coordinates;
+          if (line && line.length) {
+            coords = line.map(([lng, lat]) => [lat, lng]);
+            detailRouteKey = key;
+          }
+        } catch (_) {}
+      }
+
+      if (detailRouteLayer) detailRouteLayer.setLatLngs(coords);
+      else detailRouteLayer = L.polyline(coords, { color: "#dc2626", weight: 5 }).addTo(detailMap);
+
+      detailMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [28, 28] });
+      setTimeout(() => detailMap && detailMap.invalidateSize(), 120);
+    }
+
     function openDetail(id) {
       const c = getCases().find(x => x.id === id);
       if (!c) return;
+      activeDetailId = id;
 
       const codeText = c.caseCode || `#${c.id.slice(-3)}`;
       const msgs = (c.messages || []).map(m => `<div class="msg-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("");
@@ -501,7 +582,12 @@
           </div>
           <button class="btn btn-back" onclick="switchTab('home')">← กลับหน้า Home</button>
         </div>
-        <p><strong>เหตุการณ์:</strong> ${c.incident} | <strong>ปลายทาง:</strong> ${c.hospital || "-"} | <strong>ETA:</strong> ${c.eta} นาที</p>
+        <p><strong>เหตุการณ์:</strong> ${c.incident} | <strong>ปลายทาง:</strong> ${c.hospital || "-"} | <strong>ระยะเหลือ:</strong> ${c.distanceKm ?? "-"} km | <strong>ETA:</strong> ${c.eta} นาที (อัปเดต ${c.gpsUpdatedAt || "-"})</p>
+        <div id="detailMap" class="detail-map-box"></div>
+        <div class="row" style="margin-top:0;">
+          <button class="btn btn-back" onclick="simulateCaseApproach('${c.id}')">🚗 จำลองรถวิ่งเข้าใกล้ รพ.</button>
+          <button class="btn btn-back" onclick="drawDetailMap(getCases().find(x=>x.id==='${c.id}'), true)">🗺️ รีเฟรชเส้นทาง</button>
+        </div>
         <p><strong>อายุ/น้ำหนัก/ส่วนสูง:</strong> ${c.bodyInfo || "-"} | <strong>LOC:</strong> ${c.loc || "-"} | <strong>รูม่านตา:</strong> ${c.pupils || "-"}</p>
         <p><strong>สัญญาณชีพ:</strong> ${c.vitals || "-"} | <strong>โรคประจำตัว:</strong> ${c.disease || "-"}</p>
         <p><strong>ประวัติแพ้ยา:</strong> ${c.allergy || "-"} | <strong>ยาที่ใช้ประจำ:</strong> ${c.regularMeds || "-"}</p>
@@ -539,6 +625,8 @@
         </div>
       `;
       switchTab("detail");
+      activeDetailId = id;
+      drawDetailMap(c, false);
     }
 
     function ackCase(id) {
@@ -610,6 +698,10 @@
       updateAlarmStateBadge();
       if (!document.getElementById("tab-home").classList.contains("hidden")) {
         renderBoard();
+      }
+      if (!document.getElementById("tab-detail").classList.contains("hidden") && activeDetailId) {
+        const c = getCases().find(x => x.id === activeDetailId);
+        if (c) drawDetailMap(c, false);
       }
       if (!document.getElementById("tab-otp").classList.contains("hidden")) {
         renderOtpRequests();

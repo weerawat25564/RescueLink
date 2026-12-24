@@ -4,96 +4,59 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RescueLink — โรงพยาบาล Dashboard</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="[https://unpkg.com/leaflet@1.9.4/dist/leaflet.css](https://unpkg.com/leaflet@1.9.4/dist/leaflet.css)" />
+  <script src="[https://unpkg.com/leaflet@1.9.4/dist/leaflet.js](https://unpkg.com/leaflet@1.9.4/dist/leaflet.js)"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; display: flex; min-height: 100vh; background: #f1f5f9; color: #0f172a; }
     .hidden { display: none !important; }
-
     .login-wrap { width: 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f172a; padding: 20px; }
     .login-card { width: 100%; max-width: 440px; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.35); }
     .field { margin-bottom: 12px; }
     label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
     input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-
     .app-shell { display: flex; width: 100%; min-height: 100vh; }
     .sidebar { width: 86px; background: #fff; border-right: 2px solid #0f766e; display: flex; flex-direction: column; align-items: center; padding-top: 16px; gap: 14px; flex-shrink: 0; }
     .nav-btn { width: 70px; border: none; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; color: #334155; font-size: 12px; font-weight: 700; }
     .nav-btn.active { background: #ffedd5; color: #c2410c; }
     .nav-icon { font-size: 22px; }
-
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .header { background: #fff; padding: 14px 20px; border-bottom: 4px solid #f97316; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .clock { font-size: 20px; font-weight: 800; }
     .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .btn-sound { padding: 8px 12px; border-radius: 8px; border: 1px solid #0f172a; background: #0f172a; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
     .content { padding: 18px 20px; }
-
-    .case-card {
-      border-radius: 12px; padding: 16px 20px; margin-bottom: 12px;
-      display: flex; justify-content: space-between; align-items: center; gap: 16px;
-      cursor: pointer; border: 3px solid #1d4ed8; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
-    .t1 { background: #dc2626; color: #fff; }
-    .t2 { background: #ea580c; color: #fff; }
-    .t3 { background: #facc15; color: #000; }
-    .t4 { background: #16a34a; color: #fff; }
-    .t5 { background: #fff; color: #000; border-color: #94a3b8; }
+    .case-card { border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; border: 3px solid #1d4ed8; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .t1 { background: #dc2626; color: #fff; } .t2 { background: #ea580c; color: #fff; } .t3 { background: #facc15; color: #000; } .t4 { background: #16a34a; color: #fff; } .t5 { background: #fff; color: #000; border-color: #94a3b8; }
     .blink { animation: blinkBorder 0.7s infinite alternate; }
-    @keyframes blinkBorder {
-      from { outline: 4px solid #f97316; transform: scale(1); }
-      to   { outline: 4px solid #fff; transform: scale(1.01); }
-    }
+    @keyframes blinkBorder { from { outline: 4px solid #f97316; transform: scale(1); } to { outline: 4px solid #fff; transform: scale(1.01); } }
     .case-code { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; background: rgba(15,23,42,0.16); }
     .case-name { font-size: 24px; font-weight: 800; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
     .case-sub { font-size: 15px; opacity: 0.92; margin-top: 4px; }
     .case-eta { font-size: 32px; font-weight: 900; text-align: right; white-space: nowrap; }
     .case-eta small { display: block; font-size: 13px; font-weight: 700; }
-
-    .gender-sym {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 28px; height: 28px; border-radius: 999px; font-weight: 900; font-size: 18px; line-height: 1;
-      background: #fff;
-    }
-    .g-male { color: #2563eb; border: 2.5px solid #2563eb; }
-    .g-female { color: #db2777; border: 2.5px solid #db2777; }
-    .g-unknown { color: #475569; border: 2.5px solid #64748b; }
-
+    .gender-sym { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; font-weight: 900; font-size: 18px; line-height: 1; background: #fff; }
+    .g-male { color: #2563eb; border: 2.5px solid #2563eb; } .g-female { color: #db2777; border: 2.5px solid #db2777; } .g-unknown { color: #475569; border: 2.5px solid #64748b; }
     .img-toggle-bar { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-    .img-toggle-btn {
-      padding: 7px 12px; border-radius: 8px; border: 2px solid #cbd5e1;
-      background: #f8fafc; font-weight: 800; font-size: 13px; cursor: pointer;
-    }
+    .img-toggle-btn { padding: 7px 12px; border-radius: 8px; border: 2px solid #cbd5e1; background: #f8fafc; font-weight: 800; font-size: 13px; cursor: pointer; }
     .img-toggle-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-    .case-img-view {
-      width: 100%; max-height: 290px; object-fit: contain; background: #0f172a;
-      border-radius: 10px; border: 1px solid #cbd5e1;
-    }
-
+    .case-img-view { width: 100%; max-height: 290px; object-fit: contain; background: #0f172a; border-radius: 10px; border: 1px solid #cbd5e1; }
     .doc-shell { max-width: 980px; }
     .doc-banner { border-radius: 14px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
     .doc-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
     .doc-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
     @media (max-width: 780px) { .doc-grid-2, .doc-grid-4 { grid-template-columns: 1fr; } }
-
     .doc-card { background: #fff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 3px 10px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
     .doc-card.alert-red { background: #fef2f2; border-color: #fca5a5; }
     .doc-card.alert-amber { background: #fffbeb; border-color: #fcd34d; }
     .doc-label { font-size: 12px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
     .doc-val { font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.35; }
     .doc-val.big { font-size: 22px; }
-
     .panel { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); max-width: 980px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
     .btn { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
     .btn-primary { width: 100%; background: #2563eb; color: #fff; }
-    .btn-ack { background: #f97316; color: #fff; }
-    .btn-adv { background: #2563eb; color: #fff; }
-    .btn-div { background: #d97706; color: #fff; }
-    .btn-done { background: #16a34a; color: #fff; }
-    .btn-back { background: #e2e8f0; color: #0f172a; }
-    .btn-reset { background: #dc2626; color: #fff; }
+    .btn-ack { background: #f97316; color: #fff; } .btn-adv { background: #2563eb; color: #fff; } .btn-div { background: #d97706; color: #fff; } .btn-done { background: #16a34a; color: #fff; } .btn-back { background: #e2e8f0; color: #0f172a; } .btn-reset { background: #dc2626; color: #fff; }
     .msg-item { background: #f8fafc; border-left: 4px solid #2563eb; padding: 8px 12px; margin-top: 8px; border-radius: 6px; font-size: 13px; }
     .timeline-item { background: #fff7ed; border-left: 4px solid #f97316; padding: 8px 12px; margin-top: 6px; border-radius: 6px; font-size: 13px; }
     .route-warn { font-size: 12px; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
@@ -193,7 +156,6 @@
       const raw = String(vitalsText || "");
       const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
       const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : "-";
-
       const withoutBp = bpMatch ? raw.replace(bpMatch[0], " ") : raw;
       const spo2Match =
         withoutBp.match(/\b(100|9\d|8\d)\s*%/) ||
@@ -201,7 +163,6 @@
       const hrMatch = withoutBp.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i);
       const rrMatch = withoutBp.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i);
       const tempMatch = withoutBp.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/);
-
       return {
         bp,
         hr: hrMatch ? hrMatch[1] : "-",
@@ -219,7 +180,7 @@
         triageLevel === 3 ? "#eab308" : "#16a34a";
 
       const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440">
+        <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" width="800" height="440" viewBox="0 0 800 440">
           <rect width="800" height="440" rx="18" fill="#0f172a"/>
           <rect x="24" y="20" width="752" height="60" rx="10" fill="#1e293b" stroke="${accent}" stroke-width="3"/>
           <text x="44" y="57" fill="#f8fafc" font-family="sans-serif" font-size="22" font-weight="bold">AI MONITOR SUMMARY — ${escapeSvg(patientName || "ผู้ป่วย")}</text>
@@ -266,7 +227,6 @@
       ["btnImgReal", "btnImgAi", "btnImgBoth"].forEach(k => document.getElementById(k)?.classList.remove("active"));
       if (!c || !realImg || !aiImg) return;
       const aiSrc = getCaseAiImage(c);
-
       if (mode === "both" && c.photoUrl && aiSrc) {
         document.getElementById("btnImgBoth")?.classList.add("active");
         pair.style.gridTemplateColumns = "1fr 1fr";
@@ -287,19 +247,12 @@
     }
 
     function makeEmojiIcon(emoji) {
-      return L.divIcon({
-        className: "",
-        html: `<div class="emoji-pin">${emoji}</div>`,
-        iconSize: [36, 36],
-        iconAnchor: [18, 18]
-      });
+      return L.divIcon({ className: "", html: `<div class="emoji-pin">${emoji}</div>`, iconSize: [36, 36], iconAnchor: [18, 18] });
     }
-
     function resolveHospitalByCode(hcode) {
       const code = (hcode || "").trim().toUpperCase();
       return HOSPITAL_DIRECTORY[code] || { id: "h1", name: "โรงพยาบาลทั่วไป" };
     }
-
     function previewHospitalCode() {
       const code = document.getElementById("hcodeInput").value.trim().toUpperCase();
       const box = document.getElementById("hcodePreview");
@@ -308,13 +261,11 @@
       const info = HOSPITAL_DIRECTORY[code];
       box.textContent = info ? `โรงพยาบาล: ${info.name}` : "รหัสกำหนดเอง";
     }
-
     function updateCounterStatus() {
       const el = document.getElementById("counterStatus");
       if (!el) return;
       el.textContent = `เคส: #${localStorage.getItem("rescuelink_case_seq") || 0} | ชาย: #${localStorage.getItem("rescuelink_unknown_male_seq") || 0} | หญิง: #${localStorage.getItem("rescuelink_unknown_female_seq") || 0}`;
     }
-
     function resetCounter(type) {
       if (!confirm("ยืนยันการรีเซ็ตเลขรัน?")) return;
       if (type === "case" || type === "all") localStorage.setItem("rescuelink_case_seq", "0");
@@ -322,7 +273,6 @@
       if (type === "female" || type === "all") localStorage.setItem("rescuelink_unknown_female_seq", "0");
       updateCounterStatus();
     }
-
     function getCapacityMap() { return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}"); }
     function updateCapacityUI() {
       const sess = JSON.parse(localStorage.getItem("rescuelink_hospital_session") || "null");
@@ -340,7 +290,6 @@
       localStorage.setItem("rescuelink_hospital_capacity", JSON.stringify(map));
       updateCapacityUI();
     }
-
     function checkHospitalSession() {
       const sess = JSON.parse(localStorage.getItem("rescuelink_hospital_session") || "null");
       if (sess && sess.hcode) {
@@ -356,7 +305,6 @@
         previewHospitalCode();
       }
     }
-
     function hospitalLogin() {
       const hcode = document.getElementById("hcodeInput").value.trim().toUpperCase(), pass = document.getElementById("hpassInput").value;
       if (hcode.length !== 9 || !pass) { alert("กรอกรหัส 9 หลักและรหัสผ่าน"); return; }
@@ -364,51 +312,29 @@
       localStorage.setItem("rescuelink_hospital_session", JSON.stringify({ hcode, hospitalId: info.id, hospitalName: info.name }));
       checkHospitalSession();
     }
-
     function hospitalLogout() { localStorage.removeItem("rescuelink_hospital_session"); window.location.replace("index.html?choose=1"); }
-
     function updateClock() {
       const now = new Date();
       document.getElementById("clockText").textContent = `${DAYS[now.getDay()]} ${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()} เวลา ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")} น.`;
     }
-
-    function enableSound() {
-      soundEnabled = true;
-      document.getElementById("soundBtn").textContent = "🔊 เสียงเปิดอยู่";
-      playBeep(); syncAlarmLoop();
-    }
+    function enableSound() { soundEnabled = true; document.getElementById("soundBtn").textContent = "🔊 เสียงเปิดอยู่"; playBeep(); syncAlarmLoop(); }
     function playBeep() {
       if (!soundEnabled) return;
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator(); osc.type = "triangle"; osc.frequency.value = 880;
-        osc.connect(ctx.destination); osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 280);
-      } catch (_) {}
+      try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const osc = ctx.createOscillator(); osc.type = "triangle"; osc.frequency.value = 880; osc.connect(ctx.destination); osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 280); } catch (_) {}
     }
     function syncAlarmLoop() {
       const hasUnacked = getCases().some(c => c.status !== "completed" && !c.acked);
       document.getElementById("alarmState").textContent = !soundEnabled ? "🔕 เสียงปิดอยู่" : (hasUnacked ? "🚨 กำลังดัง" : "✅ เงียบแล้ว");
-      if (soundEnabled && hasUnacked && !alarmTimer) {
-        alarmTimer = setInterval(() => {
-          if (!getCases().some(c => c.status !== "completed" && !c.acked)) { clearInterval(alarmTimer); alarmTimer = null; return; }
-          playBeep();
-        }, 2500);
-      }
+      if (soundEnabled && hasUnacked && !alarmTimer) { alarmTimer = setInterval(() => { if (!getCases().some(c => c.status !== "completed" && !c.acked)) { clearInterval(alarmTimer); alarmTimer = null; return; } playBeep(); }, 2500); }
     }
-
     function getCases() { return JSON.parse(localStorage.getItem("rescuelink_cases") || "[]"); }
     function saveCases(list) { localStorage.setItem("rescuelink_cases", JSON.stringify(list)); }
-
     function switchTab(tab) {
       if (tab !== "detail") activeDetailId = null;
       ["home","detail","history","otp","settings"].forEach(t => document.getElementById("tab-"+t).classList.toggle("hidden", t !== tab));
       ["home","history","otp","settings"].forEach(t => document.getElementById("nav-"+t)?.classList.toggle("active", t === tab));
-      if (tab === "home") renderBoard();
-      if (tab === "history") renderHistory();
-      if (tab === "otp") renderOtpRequests();
-      if (tab === "settings") updateCounterStatus();
+      if (tab === "home") renderBoard(); if (tab === "history") renderHistory(); if (tab === "otp") renderOtpRequests(); if (tab === "settings") updateCounterStatus();
     }
-
     function renderBoard() {
       const cases = getCases().filter(c => c.status !== "completed");
       if ((cases.length > lastCount && lastCount !== 0) || cases.some(c => !c.acked)) playBeep();
@@ -428,7 +354,6 @@
         </div>
       `).join("");
     }
-
     async function drawDetailMap(c, forceOsrm = false) {
       if (!window.L || !c?.origin || !c?.dest) return;
       const origin = c.origin, dest = c.dest, notice = document.getElementById("detailRouteNotice");
@@ -438,13 +363,12 @@
         detailAmbMarker = L.marker([origin.lat, origin.lng], { icon: makeEmojiIcon("🚐") }).addTo(detailMap).bindPopup("🚐 รถตู้กู้ภัย");
         detailHospMarker = L.marker([dest.lat, dest.lng], { icon: makeEmojiIcon("🏥") }).addTo(detailMap).bindPopup(`🏥 ${c.hospital || "โรงพยาบาล"}`);
       }
-      detailAmbMarker.setLatLng([origin.lat, origin.lng]);
-      detailHospMarker.setLatLng([dest.lat, dest.lng]);
+      detailAmbMarker.setLatLng([origin.lat, origin.lng]); detailHospMarker.setLatLng([dest.lat, dest.lng]);
       const key = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${dest.lat.toFixed(4)},${dest.lng.toFixed(4)}`;
       let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]], isRoad = !!c.isRoadRoute;
       if (forceOsrm || key !== detailRouteKey) {
         try {
-          const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`);
+          const res = await fetch(`[https://router.project-osrm.org/route/v1/driving/$](https://router.project-osrm.org/route/v1/driving/$){origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`);
           const route = (await res.json())?.routes?.[0];
           if (route?.geometry?.coordinates?.length) {
             coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
@@ -454,16 +378,13 @@
             if (target) { target.distanceKm = realKm; target.isRoadRoute = true; target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH"); saveCases(all); }
             if (notice) notice.classList.add("hidden");
           }
-        } catch (err) {
-          if (notice) { notice.classList.remove("hidden"); notice.textContent = `⚠️ OSRM ไม่สำเร็จ: ${err.message}`; }
-        }
+        } catch (err) { if (notice) { notice.classList.remove("hidden"); notice.textContent = `⚠️ OSRM ไม่สำเร็จ: ${err.message}`; } }
       }
       if (detailRouteLayer) { detailRouteLayer.setLatLngs(coords); detailRouteLayer.setStyle({ color: isRoad ? "#dc2626" : "#64748b", dashArray: isRoad ? null : "6, 8" }); }
       else detailRouteLayer = L.polyline(coords, { color: isRoad ? "#dc2626" : "#64748b", weight: 5, dashArray: isRoad ? null : "6, 8" }).addTo(detailMap);
       detailMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [28, 28] });
       setTimeout(() => detailMap && detailMap.invalidateSize(), 120);
     }
-
     function openDetail(id) {
       const c = getCases().find(x => x.id === id);
       if (!c) return;
@@ -471,7 +392,6 @@
       const aiSrc = getCaseAiImage(c);
       const msgs = (c.messages || []).map(m => `<div class="msg-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("");
       const timeline = (c.timeline || []).map(t => `<div class="timeline-item"><strong>${t.time}</strong> — Triage ${t.triage} | ${t.vitals || "-"} | LOC: ${t.loc || "-"}</div>`).join("");
-
       document.getElementById("detailBox").innerHTML = `
         <div class="doc-banner t${c.triage || 5}">
           <div>
@@ -487,26 +407,22 @@
             <button class="btn btn-back" style="margin-top:8px;" onclick="switchTab('home')">← กลับ Home</button>
           </div>
         </div>
-
         <div class="doc-grid-4">
           <div class="doc-card"><div class="doc-label">LOC</div><div class="doc-val big">${c.loc || "-"}</div></div>
           <div class="doc-card"><div class="doc-label">สัญญาณชีพ</div><div class="doc-val">${c.vitals || "-"}</div></div>
           <div class="doc-card"><div class="doc-label">รูม่านตา (ค่า CV)</div><div class="doc-val">${c.pupils || "-"}</div></div>
           <div class="doc-card"><div class="doc-label">รักษาไปแล้ว</div><div class="doc-val">${c.treatments || "-"}</div></div>
         </div>
-
         <div class="doc-grid-2">
           <div class="doc-card alert-red"><div class="doc-label">⚠️ แพ้ยา</div><div class="doc-val">${c.allergy || "ไม่ระบุ"}</div></div>
           <div class="doc-card alert-red"><div class="doc-label">💊 ยา / สารเสพติดที่ใช้ประจำ</div><div class="doc-val">${c.regularMeds || "ไม่ระบุ"}</div></div>
           <div class="doc-card alert-amber"><div class="doc-label">📋 ประวัติการรักษา</div><div class="doc-val">${c.treatmentHistory || "ไม่ระบุ"}</div></div>
           <div class="doc-card alert-amber"><div class="doc-label">🩺 โรคประจำตัว</div><div class="doc-val">${c.disease || "ไม่ระบุ"}</div></div>
         </div>
-
         <div class="doc-grid-2">
           <div class="doc-card"><div class="doc-label">🚑 ทีม / อุปกรณ์ที่ขอ</div><div class="doc-val">${c.equipment || "-"}</div></div>
           <div class="doc-card"><div class="doc-label">🍽️ มื้อล่าสุด / MOI</div><div class="doc-val">${c.lastMeal || "-"} • ${c.moi || "-"}</div></div>
         </div>
-
         ${(c.photoUrl || aiSrc) ? `
         <div class="doc-card" style="margin-bottom:12px;">
           <div class="doc-label">🖼️ ภาพประกอบเคส (รูปจริงจากกู้ภัย + ภาพ AI สร้างให้ดูง่าย)</div>
@@ -519,11 +435,8 @@
             <img id="detailCaseImg" class="case-img-view" src="${c.photoUrl || aiSrc}" alt="ภาพเคส" />
             <img id="detailAiImg" class="case-img-view hidden" src="${aiSrc || c.photoUrl}" alt="ภาพ AI" />
           </div>
-          <div id="detailImgCaption" style="font-size:12px;color:#475569;margin-top:6px;">
-            สลับดูรูปจริงหรือภาพจำลอง AI ได้ทันที
-          </div>
+          <div id="detailImgCaption" style="font-size:12px;color:#475569;margin-top:6px;">สลับดูรูปจริงหรือภาพจำลอง AI ได้ทันที</div>
         </div>` : ""}
-
         <div class="doc-card" style="margin-bottom:12px;">
           <div class="doc-label">🚐 ตำแหน่งรถตู้กู้ภัยแบบสด</div>
           <div id="detailRouteNotice" class="route-warn hidden"></div>
@@ -542,24 +455,15 @@
             <button class="btn btn-done" onclick="completeCase('${c.id}')">ยืนยันรับตัว</button>
           </div>
         </div>
-
         <div class="doc-card" style="margin-bottom:12px;">
           <div class="doc-label">📩 ส่งคำแนะนำ / ข้อห้ามกลับรถพยาบาล</div>
-          <div class="row">
-            <input id="adviceInput" placeholder="พิมพ์คำแนะนำหรือข้อห้าม..." />
-            <button class="btn btn-adv" onclick="sendAdvice('${c.id}')">ส่ง</button>
-          </div>
+          <div class="row"><input id="adviceInput" placeholder="พิมพ์คำแนะนำหรือข้อห้าม..." /><button class="btn btn-adv" onclick="sendAdvice('${c.id}')">ส่ง</button></div>
           ${msgs}
         </div>
-
-        <div class="doc-card">
-          <div class="doc-label">🕒 Timeline อาการ</div>
-          ${timeline || '<div class="msg-item">ยังไม่มีบันทึก</div>'}
-        </div>
+        <div class="doc-card"><div class="doc-label">🕒 Timeline อาการ</div>${timeline || '<div class="msg-item">ยังไม่มีบันทึก</div>'}</div>
       `;
       switchTab("detail"); activeDetailId = id; drawDetailMap(c, true);
     }
-
     function ackCase(id) { const list = getCases(), c = list.find(x => x.id === id); if (c) { c.acked = true; saveCases(list); syncAlarmLoop(); openDetail(id); } }
     function changeTriage(id, v) { const list = getCases(), c = list.find(x => x.id === id); if (c) { c.triage = Number(v); c.acked = false; saveCases(list); playBeep(); syncAlarmLoop(); openDetail(id); } }
     function sendFeedback(id, type, text) { const list = getCases(), c = list.find(x => x.id === id); if (c) { c.messages = c.messages || []; c.messages.unshift({ type, text }); saveCases(list); openDetail(id); } }
@@ -580,7 +484,6 @@
       reqs.unshift({ username: u, cid, password: "", otp: String(Math.floor(100000 + Math.random()*900000)), createdAt: new Date().toLocaleTimeString("th-TH") });
       localStorage.setItem("rescuelink_otp_requests", JSON.stringify(reqs)); renderOtpRequests();
     }
-
     updateClock(); setInterval(updateClock, 1000); checkHospitalSession();
     setInterval(() => {
       if (document.getElementById("appShell").classList.contains("hidden")) return;

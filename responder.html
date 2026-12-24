@@ -355,10 +355,10 @@
 
     <div class="field">
       <label>7. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="vitals" placeholder="เช่น 139/50, HR 76, RR 30, 100%, 37.0°C" />
+      <input type="text" id="vitals" placeholder="เช่น 135/74, HR 69, RR 16, 99%, 37.0°C" />
       <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','139/50, HR 76, RR 30, 100%, 37.0°C')">เดโม Philips (139/50, HR 76)</button>
         <button type="button" class="chip-btn" onclick="setFieldVal('vitals','135/74, HR 69, RR 16, 99%, 37.0°C')">เดโมมอนิเตอร์ปกติ</button>
+        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','139/50, HR 76, RR 30, 100%, 37.0°C')">เดโม Philips</button>
         <button type="button" class="chip-btn" onclick="setFieldVal('vitals','88/52, HR 128, RR 28, 91%, 36.4°C')">ช็อก/วิกฤต</button>
       </div>
     </div>
@@ -539,7 +539,7 @@
 
       <div class="field">
         <label>สัญญาณชีพ (BP, HR, RR, SpO2, Temp)</label>
-        <input type="text" id="updVitals" placeholder="เช่น 110/70, HR 108, RR 22, 95%, 37.1°C" />
+        <input type="text" id="updVitals" placeholder="เช่น 135/74, HR 69, RR 16, 99%, 37.0°C" />
       </div>
 
       <div class="field">
@@ -585,26 +585,7 @@
       { id: "p2", name: "โรงพยาบาลสมิติเวช สุขุมวิท", type: "เอกชน", dist: 4.0 },
       { id: "p3", name: "โรงพยาบาลเมดปาร์ค", type: "เอกชน", dist: 2.8 },
       { id: "p4", name: "โรงพยาบาลกรุงเทพ", type: "เอกชน", dist: 5.5 },
-      { id: "p5", name: "โรงพยาบาลกรุงเทพคริสเตียน", type: "เอกชน", dist: 2.2 },
-      { id: "p6", name: "โรงพยาบาลบีเอ็นเอช (BNH)", type: "เอกชน", dist: 2.4 },
-      { id: "p7", name: "โรงพยาบาลเซนต์หลุยส์", type: "เอกชน", dist: 3.1 },
-      { id: "p8", name: "โรงพยาบาลพระราม 9", type: "เอกชน", dist: 4.8 },
-      { id: "p9", name: "โรงพยาบาลปิยะเวท", type: "เอกชน", dist: 5.2 },
-      { id: "p10", name: "โรงพยาบาลคามิลเลียน", type: "เอกชน", dist: 5.0 },
-      { id: "p11", name: "โรงพยาบาลพญาไท 1", type: "เอกชน", dist: 3.5 },
-      { id: "p12", name: "โรงพยาบาลพญาไท 2", type: "เอกชน", dist: 4.2 },
-      { id: "p13", name: "โรงพยาบาลพญาไท 3", type: "เอกชน", dist: 8.5 },
-      { id: "p14", name: "โรงพยาบาลเวชธานี", type: "เอกชน", dist: 11.2 },
-      { id: "p15", name: "โรงพยาบาลรามคำแหง", type: "เอกชน", dist: 11.8 },
-      { id: "p16", name: "โรงพยาบาลสมิติเวช ศรีนครินทร์", type: "เอกชน", dist: 12.1 },
-      { id: "p17", name: "โรงพยาบาลเกษมราษฎร์ รามคำแหง", type: "เอกชน", dist: 15.0 },
-      { id: "p18", name: "โรงพยาบาลวิภาวดี", type: "เอกชน", dist: 12.5 },
-      { id: "p19", name: "โรงพยาบาลเปาโล โชคชัย 4", type: "เอกชน", dist: 9.8 },
-      { id: "p20", name: "โรงพยาบาลไทยนครินทร์", type: "เอกชน", dist: 14.5 },
-      { id: "p21", name: "โรงพยาบาลสินแพทย์ รามอินทรา", type: "เอกชน", dist: 18.0 },
-      { id: "p22", name: "โรงพยาบาลธนบุรี", type: "เอกชน", dist: 5.5 },
-      { id: "p23", name: "โรงพยาบาลเจ้าพระยา", type: "เอกชน", dist: 7.4 },
-      { id: "p24", name: "โรงพยาบาลบางปะกอก 9 อินเตอร์เนชั่นแนล", type: "เอกชน", dist: 11.5 }
+      { id: "p16", name: "โรงพยาบาลสมิติเวช ศรีนครินทร์", type: "เอกชน", dist: 12.1 }
     ];
 
     const hospitalCoords = {
@@ -613,16 +594,7 @@
       h5: { lat: 13.7589, lng: 100.4859 }, h6: { lat: 13.7681, lng: 100.5349 },
       p1: { lat: 13.7468, lng: 100.5535 }, p2: { lat: 13.734914, lng: 100.576505 },
       p3: { lat: 13.7244, lng: 100.5567 }, p4: { lat: 13.7483, lng: 100.5835 },
-      p5: { lat: 13.7285, lng: 100.5312 }, p6: { lat: 13.7252, lng: 100.5341 },
-      p7: { lat: 13.7195, lng: 100.5245 }, p8: { lat: 13.7539, lng: 100.5714 },
-      p9: { lat: 13.7544, lng: 100.5791 }, p10: { lat: 13.7385, lng: 100.5861 },
-      p11: { lat: 13.7568, lng: 100.5378 }, p12: { lat: 13.7697, lng: 100.5409 },
-      p13: { lat: 13.7224, lng: 100.4648 }, p14: { lat: 13.7705, lng: 100.6371 },
-      p15: { lat: 13.7654, lng: 100.6429 }, p16: { lat: 13.748699, lng: 100.638342 },
-      p17: { lat: 13.7788, lng: 100.6787 }, p18: { lat: 13.8461, lng: 100.5625 },
-      p19: { lat: 13.7972, lng: 100.5974 }, p20: { lat: 13.6681, lng: 100.6346 },
-      p21: { lat: 13.8313, lng: 100.6634 }, p22: { lat: 13.7556, lng: 100.4789 },
-      p23: { lat: 13.7712, lng: 100.4694 }, p24: { lat: 13.6798, lng: 100.4718 }
+      p16: { lat: 13.748699, lng: 100.638342 }
     };
 
     const GEO_CACHE_KEY = "rescuelink_hosp_geo_v1";
@@ -640,13 +612,14 @@
 
     function parseVitalsString(vitalsText) {
       const raw = String(vitalsText || "");
-      const bpMatch = raw.match(/(\d{2,3}\s*\/\s*\d{2,3})/);
+      const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
       const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : "-";
 
-      const hrMatch = raw.match(/\bHR\s*[:=]?\s*(\d{2,3})/i);
-      const rrMatch = raw.match(/\bRR\s*[:=]?\s*(\d{1,2})/i);
-      const spo2Match = raw.match(/(\d{2,3})\s*%/) || raw.match(/\bSpO2\s*[:=]?\s*(\d{2,3})/i);
-      const tempMatch = raw.match(/(\d{2}(?:\.\d)?)\s*°?\s*C?/i);
+      const withoutBp = bpMatch ? raw.replace(bpMatch[0], " ") : raw;
+      const spo2Match = withoutBp.match(/\b(100|9\d|8\d)\s*%/) || withoutBp.match(/\bSpO2\s*[:=]?\s*(\d{2,3})\b/i);
+      const hrMatch = withoutBp.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i);
+      const rrMatch = withoutBp.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i);
+      const tempMatch = withoutBp.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/);
 
       return {
         bp,
@@ -655,6 +628,25 @@
         spo2: spo2Match ? `${spo2Match[1]}%` : "-",
         temp: tempMatch ? `${tempMatch[1]}°C` : "-"
       };
+    }
+
+    function extractVitalsFromOcrText(text) {
+      const raw = String(text || "");
+      const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
+      const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : null;
+      const spo2 = raw.match(/\b(100|9\d)\s*%/)?.[1] || null;
+      const temp = raw.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/)?.[1] || null;
+      const hr = raw.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i)?.[1] || null;
+      const rr = raw.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i)?.[1] || null;
+
+      const parts = [
+        bp || null,
+        hr ? `HR ${hr}` : null,
+        rr ? `RR ${rr}` : null,
+        spo2 ? `${spo2}%` : null,
+        temp ? `${temp}°C` : null
+      ].filter(Boolean);
+      return parts.length >= 2 ? parts.join(", ") : "";
     }
 
     function buildAiMonitorImageDataUrl(vitalsText, triageLevel, patientName) {
@@ -738,27 +730,8 @@
       }
 
       const combined = texts.join(" | ");
-      const bp = combined.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/)?.[1]?.replace(/\s+/g, "");
-      const spo2 = combined.match(/\b(9\d|100)\s*%?/)?.[1];
-      const temp = combined.match(/\b(3[5-9]\.\d|4[0-2]\.\d)\b/)?.[1];
-
-      const nums = (combined.match(/\b\d{2,3}\b/g) || [])
-        .map(n => Number(n))
-        .filter(n => n >= 35 && n <= 220 && String(n) !== spo2);
-
-      const hr = nums[0] ? String(nums[0]) : null;
-      const rrMatch = combined.match(/\b([1-4]\d)\b/);
-      const rr = rrMatch ? rrMatch[1] : null;
-
-      const parts = [
-        bp || null,
-        hr ? `HR ${hr}` : null,
-        rr ? `RR ${rr}` : null,
-        spo2 ? `${spo2}%` : null,
-        temp ? `${temp}°C` : null
-      ].filter(Boolean);
-
-      return parts.length >= 2 ? { vitals: parts.join(", "), rawText: combined } : { vitals: null, rawText: combined };
+      const vitals = extractVitalsFromOcrText(combined);
+      return { vitals: vitals || null, rawText: combined };
     }
 
     function handleAiPhoto(ev) {
@@ -793,6 +766,7 @@
 
           const ocr = await runMonitorOcrCropped(capturedPhotoUrl);
           ocrRawText = ocr?.rawText || "";
+          console.log("[RescueLink OCR Raw]", ocrRawText);
 
           if (ocr?.vitals) {
             vitalsEl.value = ocr.vitals;
@@ -1200,7 +1174,7 @@
       const vitalsVal = document.getElementById("vitals").value.trim();
       if (!name || !incident || !selectedTriage) { alert("กรุณากรอกชื่อผู้ป่วย, เหตุการณ์ และระดับ Triage"); return; }
       if (!isUpdate && !vitalsVal) {
-        alert("กรุณากรอกสัญญาณชีพ (หรือกดปุ่มกรอกด่วน) ก่อนส่งเคส เพื่อไม่ให้หน้าโรงพยาบาลขึ้น - ทั้งแผง");
+        alert("กรุณากรอกสัญญาณชีพ (หรือกดปุ่มกรอกด่วน) ก่อนส่งเคส");
         document.getElementById("vitals").focus();
         return;
       }
@@ -1212,13 +1186,13 @@
       const dest = selectedHosp ? getHospitalCoord(selectedHosp.id) : getHospitalCoord("h1");
       const origin = currentOrigin || { lat: dest.lat + 0.025, lng: dest.lng + 0.022 };
       const distKm = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
-      const vitalsEntry = { time: nowStr, triage: selectedTriage, vitals: vitalsVal, loc: document.getElementById("loc").value, transport };
       let target = cases.find(c => c.id === activeCaseId), usedCode = activeCaseCode;
 
-      const finalVitals = vitalsVal || target?.vitals || "";
+      const finalVitals = vitalsVal || extractVitalsFromOcrText(ocrRawText) || (isUpdate ? target?.vitals || "" : "");
       const finalTriage = Number(selectedTriage || target?.triage || 4);
       const hasPhoto = Boolean(capturedPhotoUrl || target?.photoUrl);
       const finalAiImg = hasPhoto ? buildAiMonitorImageDataUrl(finalVitals, finalTriage, name) : "";
+      const vitalsEntry = { time: nowStr, triage: finalTriage, vitals: finalVitals, loc: document.getElementById("loc").value, transport };
 
       if (isUpdate && target) {
         const escalated = Number(selectedTriage) < Number(target.triage);
@@ -1240,8 +1214,7 @@
           origin, dest, distanceKm: distKm, isRoadRoute: false,
           photoUrl: capturedPhotoUrl || target.photoUrl || "",
           aiImageUrl: finalAiImg,
-          aiSummary: aiSummaryText || target.aiSummary || "สรุปจากค่าฟอร์มล่าสุด",
-          ocrRawText: ocrRawText || target.ocrRawText || "",
+          aiSummary: aiSummaryText || (finalVitals ? `อ้างอิงค่าล่าสุด: ${finalVitals}` : ""),
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"), transport, updatedAt: nowStr
         });
         target.timeline = target.timeline || [];
@@ -1263,8 +1236,7 @@
           distanceKm: distKm, isRoadRoute: false, origin, dest,
           photoUrl: capturedPhotoUrl || "",
           aiImageUrl: finalAiImg,
-          aiSummary: aiSummaryText || (finalAiImg ? "สรุปจากค่าฟอร์มล่าสุด" : ""),
-          ocrRawText: ocrRawText || "",
+          aiSummary: aiSummaryText || (finalAiImg ? `อ้างอิงค่าล่าสุด: ${finalVitals}` : ""),
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"), travelStatus: document.getElementById("travelStatus").value,
           capturedAt: nowStr, updatedAt: nowStr, notes: document.getElementById("notes").value,
           transport, acked: false, status: "en_route", timeline: [vitalsEntry], messages: []
@@ -1324,6 +1296,7 @@
       if (note) target.notes = note;
       if (target.photoUrl || target.aiImageUrl) {
         target.aiImageUrl = buildAiMonitorImageDataUrl(target.vitals, newTriage, target.patientName);
+        target.aiSummary = `อ้างอิงค่าล่าสุด: ${target.vitals}`;
       }
       target.updatedAt = nowStr;
       target.timeline = target.timeline || [];

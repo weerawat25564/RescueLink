@@ -276,9 +276,9 @@
     <div class="case-chip" id="activeCaseChip">หมายเลขเคส: รอสร้างเมื่อกดส่ง</div>
 
     <div class="ai-cam-box">
-      <label style="color:#1d4ed8;margin-bottom:6px;">🤖 AI อ่านรูปจอมอนิเตอร์ (OCR) → เติมสัญญาณชีพ</label>
+      <label style="color:#1d4ed8;margin-bottom:6px;">🤖 AI อ่านรูปจอมอนิเตอร์ (OCR แบบครอปโซน) → เติมสัญญาณชีพ</label>
       <input type="file" id="aiPhotoInput" accept="image/*" capture="environment" onchange="handleAiPhoto(event)" />
-      <div id="aiPhotoStatus" class="gps-note">อัปโหลดรูปจอมอนิเตอร์ ระบบจะลองอ่านค่าจริงด้วย OCR (ตรวจสอบก่อนส่งทุกครั้ง)</div>
+      <div id="aiPhotoStatus" class="gps-note">อัปโหลดรูปจอมอนิเตอร์ ระบบจะครอปโซนตัวเลขเพื่อลองอ่าน OCR (ถ้าไม่ได้ให้กดปุ่มกรอกด่วนหรือพิมพ์เอง)</div>
       <img id="aiPhotoPreview" class="ai-preview-img hidden" alt="ตัวอย่างรูปถ่าย" />
     </div>
 
@@ -356,6 +356,11 @@
     <div class="field">
       <label>7. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="vitals" placeholder="เช่น 139/50, 76, 30, 100%, 37.0°C" />
+      <div class="chip-row">
+        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','139/50, 76, 30, 100%, 37.0°C')">เดโม Philips (139/50, HR 76)</button>
+        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','135/74, 69, 16, 99%, 37.0°C')">เดโมมอนิเตอร์ปกติ</button>
+        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','88/52, 128, 28, 91%, 36.4°C')">ช็อก/วิกฤต</button>
+      </div>
     </div>
 
     <div class="field">
@@ -690,27 +695,43 @@
       return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
     }
 
-    async function runMonitorOcr(dataUrl) {
+    async function runMonitorOcrCropped(dataUrl) {
       if (!window.Tesseract) return null;
-      try {
-        const { data } = await window.Tesseract.recognize(dataUrl, "eng");
-        const txt = data?.text || "";
-        const bp = txt.match(/(\d{2,3}\s*\/\s*\d{2,3})/)?.[1]?.replace(/\s+/g, "");
-        const hr = txt.match(/\bHR\s*[:\-]?\s*(\d{2,3})/i)?.[1];
-        const spo2 = txt.match(/(\d{2,3})\s*%/)?.[1];
-        const rr = txt.match(/\bRR\s*[:\-]?\s*(\d{1,2})/i)?.[1];
-        const temp = txt.match(/(\d{2}\.\d)\s*°?\s*C?/i)?.[1];
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = dataUrl;
+      });
 
-        const parts = [];
-        if (bp) parts.push(bp);
-        if (hr) parts.push(hr);
-        if (rr) parts.push(rr);
-        if (spo2) parts.push(`${spo2}%`);
-        if (temp) parts.push(`${temp}°C`);
-        return parts.length >= 2 ? { vitals: parts.join(", "), rawText: txt } : null;
-      } catch (_) {
-        return null;
+      const crops = [
+        { sx: img.width * 0.45, sy: 0, sw: img.width * 0.55, sh: img.height * 0.75 },
+        { sx: 0, sy: img.height * 0.45, sw: img.width * 0.65, sh: img.height * 0.55 }
+      ];
+
+      let combinedText = "";
+      for (const c of crops) {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(c.sw));
+        canvas.height = Math.max(1, Math.round(c.sh));
+        const ctx = canvas.getContext("2d");
+        ctx.filter = "contrast(1.8) grayscale(1)";
+        ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, canvas.width, canvas.height);
+
+        try {
+          const { data } = await Tesseract.recognize(canvas.toDataURL("image/png"), "eng");
+          combinedText += " " + (data?.text || "");
+        } catch (_) {}
       }
+
+      const bp = combinedText.match(/(\d{2,3}\s*\/\s*\d{2,3})/)?.[1]?.replace(/\s+/g, "");
+      const hr = combinedText.match(/\b(?:HR|ECG)\s*[:\-]?\s*(\d{2,3})/i)?.[1];
+      const spo2 = combinedText.match(/(\d{2,3})\s*%/)?.[1];
+      const rr = combinedText.match(/\b(?:RR|RESP)\s*[:\-]?\s*(\d{1,2})/i)?.[1];
+      const temp = combinedText.match(/(\d{2}\.\d)\s*°?\s*C?/i)?.[1];
+
+      const parts = [bp, hr, rr, spo2 ? `${spo2}%` : null, temp ? `${temp}°C` : null].filter(Boolean);
+      return parts.length >= 2 ? { vitals: parts.join(", "), rawText: combinedText } : null;
     }
 
     function handleAiPhoto(ev) {
@@ -723,7 +744,7 @@
 
       const status = document.getElementById("aiPhotoStatus");
       const preview = document.getElementById("aiPhotoPreview");
-      status.textContent = "⏳ กำลังเตรียมรูปและอ่านค่าจากจอมอนิเตอร์ด้วย OCR...";
+      status.textContent = "⏳ กำลังครอปโซนตัวเลขและอ่านค่าด้วย OCR...";
 
       const reader = new FileReader();
       reader.onload = () => {
@@ -739,7 +760,7 @@
           preview.src = capturedPhotoUrl;
           preview.classList.remove("hidden");
 
-          const ocr = await runMonitorOcr(capturedPhotoUrl);
+          const ocr = await runMonitorOcrCropped(capturedPhotoUrl);
           const vitalsEl = document.getElementById("vitals");
 
           if (ocr?.vitals) {
@@ -747,8 +768,9 @@
             aiSummaryText = `OCR อ่านจากรูปใหม่: ${ocr.vitals}`;
             status.textContent = `✅ อ่านค่าจากรูปใหม่แล้ว (${ocr.vitals}) — ตรวจทานก่อนส่ง`;
           } else {
-            aiSummaryText = "ไม่พบตัวเลข OCR ชัดเจน — กรุณาตรวจ/กรอกสัญญาณชีพจากรูปจริง";
-            status.textContent = "⚠️ อ่านตัวเลขจากรูปอัตโนมัติไม่ได้ กรุณากรอกช่องสัญญาณชีพให้ตรงกับรูปจริง";
+            aiSummaryText = "ไม่พบตัวเลข OCR ชัดเจน — กรุณากดปุ่มกรอกด่วนหรือกรอกสัญญาณชีพเอง";
+            status.textContent = "⚠️ อ่านตัวเลขจากรูปอัตโนมัติไม่ได้ กรุณากดปุ่มกรอกด่วนหรือกรอกช่องสัญญาณชีพก่อนส่ง";
+            vitalsEl.focus();
           }
 
           const triageLevel = Number(selectedTriage || 4);
@@ -1144,7 +1166,14 @@
 
     function sendCase(isUpdate) {
       const name = document.getElementById("patientName").value.trim(), incident = document.getElementById("incident").value.trim();
+      const vitalsVal = document.getElementById("vitals").value.trim();
       if (!name || !incident || !selectedTriage) { alert("กรุณากรอกชื่อผู้ป่วย, เหตุการณ์ และระดับ Triage"); return; }
+      if (!isUpdate && !vitalsVal) {
+        alert("กรุณากรอกสัญญาณชีพ (หรือกดปุ่มกรอกด่วน) ก่อนส่งเคส เพื่อไม่ให้หน้าโรงพยาบาลขึ้น - ทั้งแผง");
+        document.getElementById("vitals").focus();
+        return;
+      }
+
       const nowStr = new Date().toLocaleString("th-TH");
       document.getElementById("capturedAt").value = nowStr;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
@@ -1152,7 +1181,6 @@
       const dest = selectedHosp ? getHospitalCoord(selectedHosp.id) : getHospitalCoord("h1");
       const origin = currentOrigin || { lat: dest.lat + 0.025, lng: dest.lng + 0.022 };
       const distKm = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
-      const vitalsVal = document.getElementById("vitals").value;
       const vitalsEntry = { time: nowStr, triage: selectedTriage, vitals: vitalsVal, loc: document.getElementById("loc").value, transport };
       let target = cases.find(c => c.id === activeCaseId), usedCode = activeCaseCode;
 
@@ -1280,7 +1308,7 @@
       capturedPhotoUrl = ""; aiMonitorImageUrl = ""; aiSummaryText = "";
       document.getElementById("aiPhotoInput").value = "";
       document.getElementById("aiPhotoPreview").classList.add("hidden");
-      document.getElementById("aiPhotoStatus").textContent = "อัปโหลดรูปจอมอนิเตอร์ ระบบจะลองอ่านค่าจริงด้วย OCR (ตรวจสอบก่อนส่งทุกครั้ง)";
+      document.getElementById("aiPhotoStatus").textContent = "อัปโหลดรูปจอมอนิเตอร์ ระบบจะครอปโซนตัวเลขเพื่อลองอ่าน OCR (ถ้าไม่ได้ให้กดปุ่มกรอกด่วนหรือพิมพ์เอง)";
       document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
       selectGender("ไม่ทราบ", document.getElementById("g-unknown"));
       selectLoc("Alert", document.getElementById("loc-Alert"));

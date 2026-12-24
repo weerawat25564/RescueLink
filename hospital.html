@@ -99,7 +99,6 @@
     .route-warn { font-size: 12px; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
     .detail-map-box { width: 100%; height: 260px; border-radius: 10px; overflow: hidden; border: 2px solid #cbd5e1; margin: 10px 0; background: #e2e8f0; }
     .emoji-pin { font-size: 30px; line-height: 30px; text-align: center; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35)); user-select: none; }
-    .ocr-raw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #334155; background: #f1f5f9; padding: 8px 10px; border-radius: 8px; margin-top: 6px; white-space: pre-wrap; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -186,6 +185,70 @@
     let soundEnabled = false, lastCount = 0, alarmTimer = null, activeDetailId = null;
     let detailMap = null, detailAmbMarker = null, detailHospMarker = null, detailRouteLayer = null, detailRouteKey = "";
 
+    function escapeSvg(str) {
+      return String(str).replace(/[<>&'"]/g, m => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[m]));
+    }
+
+    function parseVitalsString(vitalsText) {
+      const raw = String(vitalsText || "");
+      const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
+      const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : "-";
+
+      const withoutBp = bpMatch ? raw.replace(bpMatch[0], " ") : raw;
+      const spo2Match = withoutBp.match(/\b(100|9\d|8\d)\s*%/) || withoutBp.match(/\bSpO2\s*[:=]?\s*(\d{2,3})\b/i);
+      const hrMatch = withoutBp.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i);
+      const rrMatch = withoutBp.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i);
+      const tempMatch = withoutBp.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/);
+
+      return {
+        bp,
+        hr: hrMatch ? hrMatch[1] : "-",
+        rr: rrMatch ? rrMatch[1] : "-",
+        spo2: spo2Match ? `${spo2Match[1]}%` : "-",
+        temp: tempMatch ? `${tempMatch[1]}°C` : "-"
+      };
+    }
+
+    function buildAiMonitorImageDataUrl(vitalsText, triageLevel, patientName) {
+      const v = parseVitalsString(vitalsText);
+      const accent =
+        triageLevel === 1 ? "#dc2626" :
+        triageLevel === 2 ? "#ea580c" :
+        triageLevel === 3 ? "#eab308" : "#16a34a";
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440">
+          <rect width="800" height="440" rx="18" fill="#0f172a"/>
+          <rect x="24" y="20" width="752" height="60" rx="10" fill="#1e293b" stroke="${accent}" stroke-width="3"/>
+          <text x="44" y="57" fill="#f8fafc" font-family="sans-serif" font-size="22" font-weight="bold">AI MONITOR SUMMARY — ${escapeSvg(patientName || "ผู้ป่วย")}</text>
+          <text x="752" y="57" text-anchor="end" fill="${accent}" font-family="sans-serif" font-size="20" font-weight="bold">TRIAGE ${triageLevel || 4}</text>
+          <rect x="24" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#22c55e" stroke-width="3"/>
+          <text x="40" y="128" fill="#86efac" font-family="sans-serif" font-size="16" font-weight="bold">HR (bpm)</text>
+          <text x="40" y="204" fill="#4ade80" font-family="sans-serif" font-size="68" font-weight="bold">${escapeSvg(v.hr)}</text>
+          <rect x="282" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#38bdf8" stroke-width="3"/>
+          <text x="298" y="128" fill="#7dd3fc" font-family="sans-serif" font-size="16" font-weight="bold">SpO2 (%)</text>
+          <text x="298" y="204" fill="#38bdf8" font-family="sans-serif" font-size="68" font-weight="bold">${escapeSvg(v.spo2)}</text>
+          <rect x="540" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#facc15" stroke-width="3"/>
+          <text x="556" y="128" fill="#fde047" font-family="sans-serif" font-size="16" font-weight="bold">NIBP (mmHg)</text>
+          <text x="556" y="196" fill="#facc15" font-family="sans-serif" font-size="48" font-weight="bold">${escapeSvg(v.bp)}</text>
+          <rect x="24" y="258" width="366" height="116" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <text x="42" y="294" fill="#cbd5e1" font-family="sans-serif" font-size="18" font-weight="bold">RR: ${escapeSvg(v.rr)} /min   •   Temp: ${escapeSvg(v.temp)}</text>
+          <text x="42" y="334" fill="#94a3b8" font-family="sans-serif" font-size="15">อ้างอิงจากค่า vitals ล่าสุดของเคสนี้</text>
+          <rect x="410" y="258" width="366" height="116" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <text x="428" y="294" fill="#f8fafc" font-family="sans-serif" font-size="16" font-weight="bold">แถบอ่านค่าสี (คู่มือมอนิเตอร์)</text>
+          <rect x="428" y="312" width="104" height="36" rx="6" fill="#16a34a"/><text x="480" y="336" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">ปกติ</text>
+          <rect x="540" y="312" width="104" height="36" rx="6" fill="#eab308"/><text x="592" y="336" text-anchor="middle" fill="#000" font-size="13" font-weight="bold">ติดตาม</text>
+          <rect x="652" y="312" width="104" height="36" rx="6" fill="#dc2626"/><text x="704" y="336" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">วิกฤต</text>
+          <text x="24" y="412" fill="#94a3b8" font-family="sans-serif" font-size="14">สร้างโดย AI จากค่าฟอร์มล่าสุด — ตรวจซ้ำกับภาพจริงทุกครั้ง</text>
+        </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    function getCaseAiImage(c) {
+      if (c.vitals) return buildAiMonitorImageDataUrl(c.vitals, Number(c.triage || 4), c.patientName);
+      return c.aiImageUrl || "";
+    }
+
     function genderEmoji(g) {
       if (g === "ชาย") return `<span class="gender-sym g-male" title="ชาย">♂</span>`;
       if (g === "หญิง") return `<span class="gender-sym g-female" title="หญิง">♀</span>`;
@@ -200,22 +263,23 @@
       const cap = document.getElementById("detailImgCaption");
       ["btnImgReal", "btnImgAi", "btnImgBoth"].forEach(k => document.getElementById(k)?.classList.remove("active"));
       if (!c || !realImg || !aiImg) return;
+      const aiSrc = getCaseAiImage(c);
 
-      if (mode === "both" && c.photoUrl && c.aiImageUrl) {
+      if (mode === "both" && c.photoUrl && aiSrc) {
         document.getElementById("btnImgBoth")?.classList.add("active");
         pair.style.gridTemplateColumns = "1fr 1fr";
-        realImg.src = c.photoUrl; aiImg.src = c.aiImageUrl;
+        realImg.src = c.photoUrl; aiImg.src = aiSrc;
         realImg.classList.remove("hidden"); aiImg.classList.remove("hidden");
-        if (cap) cap.textContent = "🪟 เปรียบเทียบภาพจริงจากรถกู้ภัยกับภาพ AI ที่สรุปค่ามอนิเตอร์";
-      } else if (mode === "ai" && c.aiImageUrl) {
+        if (cap) cap.textContent = "🪟 เปรียบเทียบภาพจริงจากรถกู้ภัยกับภาพ AI ที่ซิงก์ค่า vitals ล่าสุด";
+      } else if (mode === "ai" && aiSrc) {
         document.getElementById("btnImgAi")?.classList.add("active");
         pair.style.gridTemplateColumns = "1fr";
-        realImg.src = c.aiImageUrl; realImg.classList.remove("hidden"); aiImg.classList.add("hidden");
-        if (cap) cap.textContent = `🤖 ภาพ AI: ${c.aiSummary || "สรุปค่ามอนิเตอร์ให้อ่านง่าย"}`;
+        realImg.src = aiSrc; realImg.classList.remove("hidden"); aiImg.classList.add("hidden");
+        if (cap) cap.textContent = `🤖 ภาพ AI: อ้างอิงค่า vitals ล่าสุด (${c.vitals || "-"})`;
       } else {
         document.getElementById("btnImgReal")?.classList.add("active");
         pair.style.gridTemplateColumns = "1fr";
-        realImg.src = c.photoUrl || c.aiImageUrl; realImg.classList.remove("hidden"); aiImg.classList.add("hidden");
+        realImg.src = c.photoUrl || aiSrc; realImg.classList.remove("hidden"); aiImg.classList.add("hidden");
         if (cap) cap.textContent = "📷 รูปจริงที่เจ้าหน้าที่กู้ภัยอัปโหลด";
       }
     }
@@ -402,6 +466,7 @@
       const c = getCases().find(x => x.id === id);
       if (!c) return;
       activeDetailId = id;
+      const aiSrc = getCaseAiImage(c);
       const msgs = (c.messages || []).map(m => `<div class="msg-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("");
       const timeline = (c.timeline || []).map(t => `<div class="timeline-item"><strong>${t.time}</strong> — Triage ${t.triage} | ${t.vitals || "-"} | LOC: ${t.loc || "-"}</div>`).join("");
 
@@ -440,7 +505,7 @@
           <div class="doc-card"><div class="doc-label">🍽️ มื้อล่าสุด / MOI</div><div class="doc-val">${c.lastMeal || "-"} • ${c.moi || "-"}</div></div>
         </div>
 
-        ${(c.photoUrl || c.aiImageUrl) ? `
+        ${(c.photoUrl || aiSrc) ? `
         <div class="doc-card" style="margin-bottom:12px;">
           <div class="doc-label">🖼️ ภาพประกอบเคส (รูปจริงจากกู้ภัย + ภาพ AI สร้างให้ดูง่าย)</div>
           <div class="img-toggle-bar">
@@ -449,13 +514,12 @@
             <button type="button" class="img-toggle-btn" id="btnImgBoth" onclick="switchCaseImage('both', '${c.id}')">🪟 ดูคู่กัน</button>
           </div>
           <div id="caseImgPair" style="display:grid;grid-template-columns:1fr;gap:10px;">
-            <img id="detailCaseImg" class="case-img-view" src="${c.photoUrl || c.aiImageUrl}" alt="ภาพเคส" />
-            <img id="detailAiImg" class="case-img-view hidden" src="${c.aiImageUrl || c.photoUrl}" alt="ภาพ AI" />
+            <img id="detailCaseImg" class="case-img-view" src="${c.photoUrl || aiSrc}" alt="ภาพเคส" />
+            <img id="detailAiImg" class="case-img-view hidden" src="${aiSrc || c.photoUrl}" alt="ภาพ AI" />
           </div>
           <div id="detailImgCaption" style="font-size:12px;color:#475569;margin-top:6px;">
-            ${c.aiSummary || "สลับดูรูปจริงหรือภาพจำลอง AI ได้ทันที"}
+            สลับดูรูปจริงหรือภาพจำลอง AI ได้ทันที
           </div>
-          ${c.ocrRawText ? `<div class="ocr-raw">OCR Raw: ${c.ocrRawText}</div>` : ""}
         </div>` : ""}
 
         <div class="doc-card" style="margin-bottom:12px;">

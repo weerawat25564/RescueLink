@@ -3,170 +3,156 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RescueLink — ฝั่งกู้ภัย / รถพยาบาล</title>
+  <title>RescueLink — กู้ภัย</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f8fafc; color: #0f172a; padding-bottom: 48px; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+    .hidden { display: none !important; }
     .topbar {
       background: #0f172a; color: #fff; padding: 12px 16px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
       position: sticky; top: 0; z-index: 20;
     }
-    .topbar-right { display: flex; gap: 8px; align-items: center; }
+    .topbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .net-badge {
-      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
-      background: #16a34a; color: #fff; cursor: pointer; border: none;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: #16a34a; color: #fff; border: none; cursor: pointer;
     }
-    .net-offline { background: #ea580c; }
+    .net-offline { background: #d97706; }
     .net-no-signal { background: #dc2626; }
     .btn-mini {
-      background: #334155; color: #fff; border: none; border-radius: 8px;
-      padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+      padding: 5px 10px; border-radius: 8px; border: 1px solid #475569;
+      background: #1e293b; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
     }
-    .container { max-width: 580px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 720px; margin: 0 auto; padding: 16px; }
     .card-box {
-      background: #fff; border: 1px solid #cbd5e1; border-radius: 12px;
-      padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 14px;
+      background: #fff; border-radius: 12px; padding: 18px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.06); margin-bottom: 14px;
     }
-    .hidden { display: none; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .tab-btn {
-      padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;
-      background: #f1f5f9; font-weight: 700; cursor: pointer;
+      flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #f8fafc; font-weight: 700; cursor: pointer;
     }
     .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-
     .search-box {
-      width: 100%; padding: 12px 14px; font-size: 16px;
-      border: 2px solid #2563eb; border-radius: 10px; margin-bottom: 10px;
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #cbd5e1;
+      font-size: 15px; margin-bottom: 10px; background: #fff;
     }
     .filter-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 12px; color: #334155; margin-bottom: 12px; flex-wrap: wrap;
+      margin-bottom: 12px; flex-wrap: wrap; font-size: 12px; color: #475569;
     }
     .radius-chip {
-      background: #e2e8f0; border: none; padding: 5px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; cursor: pointer; color: #0f172a;
+      padding: 5px 10px; border-radius: 999px; border: 1px solid #cbd5e1;
+      background: #fff; color: #0f172a; font-weight: 700; cursor: pointer;
     }
-    .radius-chip.active { background: #0f172a; color: #fff; }
+    .radius-chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
     .hosp-card {
-      background: #fff; border: 2px solid #dc2626; border-radius: 10px;
-      padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
-      display: flex; justify-content: space-between; align-items: flex-start;
+      background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.05); cursor: pointer; border: 2px solid transparent;
     }
-    .hosp-card:hover { background: #fef2f2; }
-    .hosp-name { font-size: 16px; font-weight: 700; color: #0f172a; }
-    .hosp-dist { font-size: 14px; font-weight: 700; color: #dc2626; white-space: nowrap; margin-left: 10px; text-align: right; }
-
+    .hosp-card:hover { border-color: #2563eb; }
+    .hosp-name { font-size: 16px; font-weight: 800; }
+    .hosp-dist { font-size: 14px; font-weight: 700; color: #0f766e; white-space: nowrap; }
     .selected-hosp {
-      background: #e0f2fe; border-left: 4px solid #0284c7;
-      padding: 10px 12px; border-radius: 8px; margin-bottom: 14px;
-      display: flex; justify-content: space-between; align-items: center; font-size: 14px; gap: 8px;
+      background: #eff6ff; border: 1px solid #93c5fd; border-radius: 10px;
+      padding: 10px 14px; margin-bottom: 10px; display: flex; justify-content: space-between;
+      align-items: center; gap: 8px; flex-wrap: wrap;
     }
     .case-chip {
-      display: inline-block; background: #0f172a; color: #f8fafc;
-      font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
-      margin-bottom: 10px; letter-spacing: 0.3px;
+      display: inline-block; background: #0f172a; color: #fff;
+      font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
     }
-    .btn-link { background: none; border: none; color: #0284c7; font-weight: 700; cursor: pointer; }
     .field { margin-bottom: 14px; }
-    label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
-    .req { color: #991b1b; font-weight: 800; }
-    .imp { color: #dc2626; font-weight: 800; }
+    label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    .req { color: #dc2626; font-size: 12px; font-weight: 700; }
+    .imp { color: #d97706; font-size: 12px; font-weight: 700; }
     input, select, textarea {
-      width: 100%; padding: 10px; font-size: 15px;
-      border: 1px solid #cbd5e1; border-radius: 8px; background: #fff;
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #cbd5e1;
+      font-size: 15px; background: #fff;
     }
-
-    .gender-sym {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 24px; height: 24px; border-radius: 999px; font-weight: 900; font-size: 16px; line-height: 1;
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .btn-small {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #f8fafc; font-weight: 700; font-size: 13px; cursor: pointer;
     }
-    .g-male { background: #dbeafe; color: #2563eb; border: 2px solid #2563eb; }
-    .g-female { background: #fce7f3; color: #db2777; border: 2px solid #db2777; }
-    .g-unknown { background: #e2e8f0; color: #475569; border: 2px solid #64748b; }
-
-    .ai-cam-box {
-      background: #eff6ff; border: 2px dashed #2563eb; border-radius: 12px;
-      padding: 14px; margin-bottom: 14px;
+    .btn-small:hover { background: #e2e8f0; }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .chip-btn {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid #94a3b8;
+      background: #fff; color: #0f172a; font-size: 12px; font-weight: 700; cursor: pointer;
     }
-    .ai-preview-img {
-      width: 100%; max-height: 220px; object-fit: contain; background: #0f172a;
-      border-radius: 8px; margin-top: 8px; border: 1px solid #cbd5e1;
-    }
-
+    .chip-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
     .gender-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .gender-btn {
-      padding: 12px 8px; border-radius: 10px; border: 2px solid #cbd5e1;
-      background: #f8fafc; color: #0f172a; font-weight: 800; font-size: 15px; cursor: pointer;
+      padding: 10px 8px; border-radius: 10px; border: 2px solid #cbd5e1;
+      background: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .gender-btn.active { border-color: #0f172a; background: #0f172a; color: #fff; }
-    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-    .chip-btn {
-      padding: 7px 11px; border-radius: 999px; border: 1px solid #94a3b8;
-      background: #f1f5f9; color: #0f172a; font-size: 13px; font-weight: 700; cursor: pointer;
+    .gender-btn.active { border-color: #0f172a; background: #eff6ff; }
+    .gender-sym {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 999px; font-weight: 900; font-size: 16px;
+      background: #fff;
     }
-    .chip-btn.active { background: #dc2626; color: #fff; border-color: #dc2626; }
-    .loc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .g-male { color: #2563eb; border: 2px solid #2563eb; }
+    .g-female { color: #db2777; border: 2px solid #db2777; }
+    .g-unknown { color: #475569; border: 2px solid #64748b; }
+    .loc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .loc-btn {
-      padding: 10px 6px; border-radius: 8px; border: 2px solid #cbd5e1;
-      background: #f8fafc; font-weight: 800; font-size: 13px; cursor: pointer;
+      padding: 10px 6px; border-radius: 10px; border: 2px solid #cbd5e1;
+      background: #fff; font-weight: 800; font-size: 14px; cursor: pointer; text-align: center;
     }
-    .loc-btn.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
-
+    .loc-btn.active { border-color: #0f172a; background: #0f172a; color: #fff; }
     .triage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .triage-btn {
-      padding: 10px 4px; border-radius: 8px; border: 2px solid transparent;
-      font-weight: 700; font-size: 12px; cursor: pointer; text-align: center;
+      padding: 10px 4px; border-radius: 10px; border: 3px solid transparent;
+      font-weight: 800; font-size: 12px; cursor: pointer; line-height: 1.25;
     }
     .triage-btn.active { border-color: #0f172a; transform: scale(1.03); }
     .t1 { background: #dc2626; color: #fff; }
     .t2 { background: #ea580c; color: #fff; }
     .t3 { background: #facc15; color: #000; }
     .t4 { background: #16a34a; color: #fff; }
-    .t5 { background: #ffffff; color: #000; border-color: #cbd5e1; }
+    .t5 { background: #fff; color: #000; border-color: #94a3b8; }
+    .ai-cam-box {
+      background: #eff6ff; border: 1.5px dashed #3b82f6; border-radius: 12px;
+      padding: 12px; margin-bottom: 14px;
+    }
+    .ai-preview-img {
+      width: 100%; max-height: 220px; object-fit: contain;
+      background: #0f172a; border-radius: 8px; margin-top: 8px;
+    }
     .btn-primary {
-      width: 100%; padding: 14px; background: #dc2626; color: #fff;
-      border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer;
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      background: #2563eb; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 8px;
     }
     .btn-secondary {
-      width: 100%; padding: 12px; background: #1e293b; color: #fff;
-      border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px;
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: #0f172a; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px;
     }
-    .btn-small {
-      margin-top: 6px; padding: 6px 10px; font-size: 13px;
-      border: 1px solid #64748b; background: #f1f5f9; border-radius: 6px; cursor: pointer;
+    .btn-link { background: none; border: none; color: #1d4ed8; font-weight: 700; cursor: pointer; text-decoration: underline; }
+    .alert-box { margin-top: 12px; padding: 12px; border-radius: 10px; background: #dcfce7; color: #166534; font-weight: 700; }
+    .feedback-box {
+      margin-top: 16px; background: #fffbeb; border: 1px solid #fcd34d;
+      border-radius: 12px; padding: 14px;
     }
-    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .gps-note { margin-top: 4px; font-size: 12px; color: #475569; }
+    .feedback-item { background: #fff; border-left: 4px solid #f59e0b; padding: 8px 10px; border-radius: 6px; margin-top: 8px; font-size: 13px; }
+    .gps-note { font-size: 12px; color: #475569; margin-top: 4px; }
     .route-warn {
       font-size: 12px; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d;
       border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
     }
-    .alert-box {
-      padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; font-weight: 600;
-      background: #dcfce7; color: #166534; border: 1px solid #86efac;
-    }
-    .feedback-box {
-      background: #fff7ed; border: 2px solid #f97316; border-radius: 10px;
-      padding: 12px; margin-top: 14px;
-    }
-    .feedback-item {
-      background: #fff; border-left: 4px solid #dc2626; padding: 8px 10px;
-      margin-top: 8px; border-radius: 6px; font-size: 13px;
-    }
     .track-header {
-      background: #0f172a; color: #fff; border-radius: 12px;
-      padding: 14px 16px; margin-bottom: 12px;
+      background: #0f172a; color: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px;
     }
     .track-status {
-      display: inline-block; margin-top: 6px; padding: 4px 10px;
-      border-radius: 999px; font-size: 12px; font-weight: 800;
-      background: #fef08a; color: #854d0e;
+      display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; background: #f59e0b; color: #0f172a;
     }
     .track-status.acked { background: #dcfce7; color: #166534; }
     .track-grid {
@@ -248,8 +234,14 @@
 
   <div id="viewSettings" class="container hidden">
     <div class="card-box">
-      <h3 style="margin:0 0 8px;">ตั้งค่าบัญชีเจ้าหน้าที่</h3>
+      <h3 style="margin:0 0 8px;">ตั้งค่าบัญชีเจ้าหน้าที่ & Vision AI</h3>
       <p id="sessionInfo" style="font-size:14px;color:#334155;"></p>
+      <div class="field" style="margin-top:12px;">
+        <label>Gemini API Key (สำหรับอ่านรูปจอมอนิเตอร์อัตโนมัติ)</label>
+        <input type="password" id="geminiKeyInput" placeholder="วาง AIzaSy... ที่นี่" />
+        <button class="btn-small" onclick="saveGeminiKey()">💾 บันทึก API Key</button>
+        <div id="keyStatus" class="gps-note"></div>
+      </div>
       <button class="btn-secondary" onclick="logoutResponder()">ออกจากระบบ (Log out)</button>
       <button class="btn-small" style="margin-top:10px;" onclick="closeSettings()">← กลับไปหน้าใช้งาน</button>
     </div>
@@ -276,10 +268,15 @@
     <div class="case-chip" id="activeCaseChip">หมายเลขเคส: รอสร้างเมื่อกดส่ง</div>
 
     <div class="ai-cam-box">
-      <label style="color:#1d4ed8;margin-bottom:6px;">🤖 AI อ่านรูปจอมอนิเตอร์ (Multi-Crop OCR) → เติมสัญญาณชีพ</label>
+      <label style="color:#1d4ed8;margin-bottom:6px;">🤖 Vision AI อ่านรูปจอมอนิเตอร์ → กรอกสัญญาณชีพออโต้</label>
       <input type="file" id="aiPhotoInput" accept="image/*" capture="environment" onchange="handleAiPhoto(event)" />
-      <div id="aiPhotoStatus" class="gps-note">อัปโหลดรูปจอมอนิเตอร์ ระบบจะลองอ่านหลายโซนของภาพใหม่ (ถ้าไม่ได้ให้กดปุ่มกรอกด่วนหรือพิมพ์เอง)</div>
+      <div id="aiPhotoStatus" class="gps-note">อัปโหลดรูปจอมอนิเตอร์ ระบบจะอ่านด้วย Vision AI แล้วเติมค่าให้อัตโนมัติ (ตั้งค่า API Key ได้ที่ปุ่มตั้งค่ามุมขวาบน)</div>
       <img id="aiPhotoPreview" class="ai-preview-img hidden" alt="ตัวอย่างรูปถ่าย" />
+      <div class="btn-row">
+        <button type="button" class="btn-small" onclick="refreshAiMonitorPreview()">🔄 อัปเดตการ์ด AI จากค่าปัจจุบัน</button>
+        <button type="button" class="btn-small" onclick="clearPhotoAndVitals()">🗑️ ล้างรูปและค่าสัญญาณชีพ</button>
+      </div>
+      <img id="aiMonitorPreview" class="ai-preview-img hidden" alt="ตัวอย่างการ์ด AI" />
     </div>
 
     <div class="field">
@@ -355,11 +352,11 @@
 
     <div class="field">
       <label>7. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="vitals" placeholder="เช่น 135/74, HR 69, RR 16, 99%, 37.0°C" />
+      <input type="text" id="vitals" oninput="refreshAiMonitorPreview()" placeholder="เช่น 135/74, HR 69, RR 16, 99%, 37.0°C" />
       <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','135/74, HR 69, RR 16, 99%, 37.0°C')">เดโมมอนิเตอร์ปกติ</button>
-        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','139/50, HR 76, RR 30, 100%, 37.0°C')">เดโม Philips</button>
-        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','88/52, HR 128, RR 28, 91%, 36.4°C')">ช็อก/วิกฤต</button>
+        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','135/74, HR 69, RR 16, 99%, 37.0°C');refreshAiMonitorPreview()">เดโมปกติ</button>
+        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','139/50, HR 76, RR 30, 100%');refreshAiMonitorPreview()">เดโม Philips</button>
+        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','88/52, HR 128, RR 28, 91%, 36.4°C');refreshAiMonitorPreview()">ช็อก/วิกฤต</button>
       </div>
     </div>
 
@@ -382,75 +379,37 @@
         <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','ยาความดัน',this)">ยาความดัน</button>
         <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','ยาเบาหวาน',this)">ยาเบาหวาน</button>
         <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','ยาละลายลิ่มเลือด',this)">ยาละลายลิ่มเลือด</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','แอลกอฮอล์',this)">แอลกอฮอล์</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','สารเสพติด',this)">สารเสพติด</button>
       </div>
     </div>
 
     <div class="field">
       <label>10. ประวัติการรักษาของผู้ป่วย <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="treatmentHistory" placeholder="เช่น เคยผ่าตัดหัวใจ, รักษาต่อเนื่องที่ รพ.เดิม" />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('treatmentHistory','ไม่ทราบประวัติ',this)">ไม่ทราบประวัติ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('treatmentHistory','ไม่มีประวัติรักษา',this)">ไม่มีประวัติรักษา</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('treatmentHistory','เคยผ่าตัด',this)">เคยผ่าตัด</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('treatmentHistory','ติดตามอาการต่อเนื่อง',this)">ติดตามอาการต่อเนื่อง</button>
-      </div>
     </div>
 
     <div class="field">
       <label>11. อาหารและน้ำมื้อล่าสุด พร้อมช่วงเวลาที่กิน</label>
       <input type="text" id="lastMeal" placeholder="เช่น ข้าวต้ม+น้ำเปล่า เมื่อ 18:30 น." />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('lastMeal','ไม่ทราบ',this)">ไม่ทราบ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('lastMeal','งดน้ำงดอาหาร (NPO)',this)">NPO</button>
-      </div>
     </div>
 
     <div class="field">
       <label>12. โรคประจำตัว <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="disease" placeholder="เช่น เบาหวาน, ความดันโลหิตสูง" />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('disease','ไม่ทราบ',this)">ไม่ทราบ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('disease','ไม่มี',this)">ไม่มี</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('disease','ความดันสูง',this)">ความดันสูง</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('disease','เบาหวาน',this)">เบาหวาน</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('disease','โรคหัวใจ',this)">โรคหัวใจ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('disease','หอบหืด',this)">หอบหืด</button>
-      </div>
     </div>
 
     <div class="field">
       <label>13. ความต้องการอุปกรณ์หรือทีมเฉพาะทาง <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="equipment" placeholder="เช่น ทีม Stroke, เครื่องช่วยหายใจ" />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('equipment','ทีม Trauma',this)">ทีม Trauma</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('equipment','ทีม Stroke',this)">ทีม Stroke</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('equipment','ทีมหัวใจ',this)">ทีมหัวใจ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('equipment','เครื่องช่วยหายใจ',this)">เครื่องช่วยหายใจ</button>
-      </div>
     </div>
 
     <div class="field">
       <label>14. ผลการตรวจรูม่านตา (ค่า CV ความเร็วเฉลี่ยในการหดตัว) <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="pupils" placeholder="เช่น 3 mm RTL • CV 2.4 mm/s" />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('pupils','3 mm RTL • CV 2.4 mm/s (ปกติ)',this)">ปกติ (CV 2.4)</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('pupils','ไม่เท่ากัน • CV 0.8 mm/s (ช้า)',this)">ช้า/ไม่เท่ากัน (CV 0.8)</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('pupils','Fixed/Dilated • CV 0.0 mm/s',this)">ไม่ตอบสนอง (CV 0.0)</button>
-      </div>
     </div>
 
     <div class="field">
       <label>15. การรักษาที่ให้ไปแล้ว</label>
       <input type="text" id="treatments" placeholder="เช่น ห้ามเลือด, ดามคอ, ให้ออกซิเจน" />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('treatments','ห้ามเลือด',this)">ห้ามเลือด</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('treatments','ดามคอ C-collar',this)">ดามคอ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('treatments','ให้ O2',this)">ให้ O2</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('treatments','เปิดเส้น IV',this)">เปิดเส้น IV</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('treatments','CPR',this)">CPR</button>
-      </div>
     </div>
 
     <div class="field">
@@ -598,23 +557,29 @@
     };
 
     const GEO_CACHE_KEY = "rescuelink_hosp_geo_v1";
+    const GEMINI_KEY_STORAGE = "rescuelink_gemini_api_key";
     let geoSyncStarted = false;
     let selectedHosp = null, selectedTriage = null, netMode = 0;
     let activeCaseId = null, activeCaseCode = null, prevView = "viewHospital";
     let currentOrigin = null, currentAcc = 0, watchId = null, radiusKm = 5;
     let etaManualLock = false, lastOsrmAt = 0;
     let liveMap = null, ambMarker = null, hospMarker = null, routeLayer = null, lastRouteKey = "";
-    let capturedPhotoUrl = "", aiMonitorImageUrl = "", aiSummaryText = "", ocrRawText = "";
+    let capturedPhotoUrl = "", capturedPhotoKey = "", aiMonitorImageUrl = "", aiSummaryText = "";
 
     function escapeSvg(str) {
       return String(str).replace(/[<>&'"]/g, m => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[m]));
+    }
+
+    function saveGeminiKey() {
+      const k = document.getElementById("geminiKeyInput").value.trim();
+      localStorage.setItem(GEMINI_KEY_STORAGE, k);
+      document.getElementById("keyStatus").textContent = k ? "✅ บันทึก API Key แล้ว" : "ลบ API Key แล้ว";
     }
 
     function parseVitalsString(vitalsText) {
       const raw = String(vitalsText || "");
       const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
       const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : "-";
-
       const withoutBp = bpMatch ? raw.replace(bpMatch[0], " ") : raw;
       const spo2Match =
         withoutBp.match(/\b(100|9\d|8\d)\s*%/) ||
@@ -622,7 +587,6 @@
       const hrMatch = withoutBp.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i);
       const rrMatch = withoutBp.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i);
       const tempMatch = withoutBp.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/);
-
       return {
         bp,
         hr: hrMatch ? hrMatch[1] : "-",
@@ -630,25 +594,6 @@
         spo2: spo2Match ? `${spo2Match[1]}%` : "-",
         temp: tempMatch ? `${tempMatch[1]}°C` : "-"
       };
-    }
-
-    function extractVitalsFromOcrText(text) {
-      const raw = String(text || "");
-      const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
-      const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : null;
-      const spo2 = raw.match(/\b(100|9\d)\s*%/)?.[1] || null;
-      const temp = raw.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/)?.[1] || null;
-      const hr = raw.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i)?.[1] || null;
-      const rr = raw.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i)?.[1] || null;
-
-      const parts = [
-        bp || null,
-        hr ? `HR ${hr}` : null,
-        rr ? `RR ${rr}` : null,
-        spo2 ? `${spo2}%` : null,
-        temp ? `${temp}°C` : null
-      ].filter(Boolean);
-      return parts.length >= 2 ? parts.join(", ") : "";
     }
 
     function buildAiMonitorImageDataUrl(vitalsText, triageLevel, patientName) {
@@ -686,54 +631,73 @@
       return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
     }
 
-    async function recognizeCrop(img, box) {
-      const sx = Math.max(0, Math.round(img.width * box.x));
-      const sy = Math.max(0, Math.round(img.height * box.y));
-      const sw = Math.max(1, Math.round(img.width * box.w));
-      const sh = Math.max(1, Math.round(img.height * box.h));
-
-      const canvas = document.createElement("canvas");
-      const scale = sw < 900 ? 1.8 : 1.2;
-      canvas.width = Math.round(sw * scale);
-      canvas.height = Math.round(sh * scale);
-
-      const ctx = canvas.getContext("2d");
-      ctx.filter = "grayscale(1) contrast(2.2) brightness(1.08)";
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-
-      const { data } = await Tesseract.recognize(canvas.toDataURL("image/png"), "eng", {
-        tessedit_char_whitelist: "0123456789/.:%°CHRSPO2NIBPAB- "
-      });
-      return (data?.text || "").trim();
+    function refreshAiMonitorPreview() {
+      const vitalsVal = document.getElementById("vitals").value.trim();
+      const preview = document.getElementById("aiMonitorPreview");
+      if (!capturedPhotoUrl && !vitalsVal) {
+        aiMonitorImageUrl = "";
+        preview.classList.add("hidden");
+        return;
+      }
+      aiMonitorImageUrl = buildAiMonitorImageDataUrl(
+        vitalsVal,
+        Number(selectedTriage || 4),
+        document.getElementById("patientName").value.trim()
+      );
+      preview.src = aiMonitorImageUrl;
+      preview.classList.remove("hidden");
     }
 
-    async function runMonitorOcrCropped(dataUrl) {
-      if (!window.Tesseract) return null;
-      const img = await new Promise((res, rej) => {
-        const i = new Image();
-        i.onload = () => res(i);
-        i.onerror = rej;
-        i.src = dataUrl;
-      });
+    function clearPhotoAndVitals() {
+      capturedPhotoUrl = "";
+      capturedPhotoKey = "";
+      aiMonitorImageUrl = "";
+      aiSummaryText = "";
+      document.getElementById("aiPhotoInput").value = "";
+      document.getElementById("aiPhotoPreview").classList.add("hidden");
+      document.getElementById("aiMonitorPreview").classList.add("hidden");
+      document.getElementById("vitals").value = "";
+      document.getElementById("aiPhotoStatus").textContent = "ล้างรูปและค่าสัญญาณชีพแล้ว";
+    }
 
-      const boxes = [
-        { x: 0.0, y: 0.0, w: 1.0, h: 1.0 },
-        { x: 0.45, y: 0.0, w: 0.55, h: 0.85 },
-        { x: 0.0, y: 0.45, w: 0.70, h: 0.55 },
-        { x: 0.30, y: 0.0, w: 0.70, h: 0.60 }
-      ];
+    async function extractVitalsWithVisionAI(dataUrl) {
+      const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+      if (!apiKey) return { ok: false, reason: "no_key" };
 
-      const texts = [];
-      for (const box of boxes) {
-        try {
-          const t = await recognizeCrop(img, box);
-          if (t) texts.push(t);
-        } catch (_) {}
+      const base64Data = dataUrl.split(",")[1];
+      const mimeType = dataUrl.split(";")[0].split(":")[1] || "image/jpeg";
+
+      const prompt = `Read the patient monitor screen in this image. Return ONLY a JSON object with keys: "bp" (e.g. "135/74" or null), "hr" (integer or null), "rr" (integer or null), "spo2" (integer 0-100 or null), "temp" (float like 37.0 or null). Do not guess numbers that are not clearly visible.`;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: { response_mime_type: "application/json" }
+          })
+        });
+        if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
+        const json = await res.json();
+        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const parsed = JSON.parse(text);
+        const parts = [
+          parsed.bp ? parsed.bp : null,
+          parsed.hr != null ? `HR ${parsed.hr}` : null,
+          parsed.rr != null ? `RR ${parsed.rr}` : null,
+          parsed.spo2 != null ? `${parsed.spo2}%` : null,
+          parsed.temp != null ? `${parsed.temp}°C` : null
+        ].filter(Boolean);
+        return parts.length ? { ok: true, vitals: parts.join(", ") } : { ok: false, reason: "empty" };
+      } catch (e) {
+        return { ok: false, reason: e.message };
       }
-
-      const combined = texts.join(" | ");
-      const vitals = extractVitalsFromOcrText(combined);
-      return { vitals: vitals || null, rawText: combined };
     }
 
     function handleAiPhoto(ev) {
@@ -741,51 +705,43 @@
       if (!file) return;
 
       capturedPhotoUrl = "";
+      capturedPhotoKey = `${file.name}:${file.size}:${file.lastModified}`;
       aiMonitorImageUrl = "";
       aiSummaryText = "";
-      ocrRawText = "";
-
       const vitalsEl = document.getElementById("vitals");
       vitalsEl.value = "";
+      document.getElementById("aiMonitorPreview").classList.add("hidden");
 
       const status = document.getElementById("aiPhotoStatus");
       const preview = document.getElementById("aiPhotoPreview");
-      status.textContent = "⏳ ล้างค่าเดิมและกำลังสแกนหลายโซนของรูปใหม่ด้วย OCR...";
+      status.textContent = "⏳ ล้างค่าเดิมแล้ว กำลังให้ Vision AI อ่านค่าจากจอมอนิเตอร์...";
 
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
         img.onload = async () => {
           const canvas = document.createElement("canvas");
-          const scale = Math.min(1, 900 / img.width);
+          const scale = Math.min(1, 1024 / img.width);
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          capturedPhotoUrl = canvas.toDataURL("image/jpeg", 0.78);
+          capturedPhotoUrl = canvas.toDataURL("image/jpeg", 0.85);
           preview.src = capturedPhotoUrl;
           preview.classList.remove("hidden");
 
-          const ocr = await runMonitorOcrCropped(capturedPhotoUrl);
-          ocrRawText = ocr?.rawText || "";
-          console.log("[RescueLink OCR Raw]", ocrRawText);
-
-          if (ocr?.vitals) {
-            vitalsEl.value = ocr.vitals;
-            aiSummaryText = `OCR อ่านจากรูปใหม่: ${ocr.vitals}`;
-            status.textContent = `✅ อ่านค่าจากรูปใหม่แล้ว (${ocr.vitals}) — ตรวจทานก่อนส่ง`;
+          const result = await extractVitalsWithVisionAI(capturedPhotoUrl);
+          if (result.ok) {
+            vitalsEl.value = result.vitals;
+            aiSummaryText = `Vision AI อ่านค่า: ${result.vitals}`;
+            status.textContent = `✅ อ่านค่าสำเร็จ: ${result.vitals}`;
+          } else if (result.reason === "no_key") {
+            status.textContent = "⚠️ ยังไม่ได้ใส่ Gemini API Key (กดปุ่มตั้งค่ามุมขวาบน) — หรือกดปุ่มกรอกด่วนด้านล่างได้เลย";
           } else {
-            aiSummaryText = "OCR อ่านรูปใหม่ไม่ชัดเจน — กรุณากดปุ่มกรอกด่วนหรือพิมพ์เอง";
-            status.textContent = "⚠️ อ่านรูปใหม่ไม่ได้ กรุณากดปุ่มกรอกด่วนหรือพิมพ์สัญญาณชีพเอง";
+            status.textContent = `⚠️ Vision AI อ่านไม่สำเร็จ (${result.reason}) — กรุณากรอกค่าในช่องด้านล่าง`;
             vitalsEl.focus();
           }
-
-          const triageLevel = Number(selectedTriage || 4);
-          aiMonitorImageUrl = buildAiMonitorImageDataUrl(
-            vitalsEl.value,
-            triageLevel,
-            document.getElementById("patientName").value.trim()
-          );
+          refreshAiMonitorPreview();
         };
         img.src = reader.result;
       };
@@ -793,28 +749,19 @@
     }
 
     function makeEmojiIcon(emoji) {
-      return L.divIcon({
-        className: "",
-        html: `<div class="emoji-pin">${emoji}</div>`,
-        iconSize: [36, 36],
-        iconAnchor: [18, 18]
-      });
+      return L.divIcon({ className: "", html: `<div class="emoji-pin">${emoji}</div>`, iconSize: [36, 36], iconAnchor: [18, 18] });
     }
-
     function selectGender(val, btn) {
       document.getElementById("gender").value = val;
       document.querySelectorAll(".gender-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
     }
-
     function selectLoc(val, btn) {
       document.getElementById("loc").value = val;
       document.querySelectorAll(".loc-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
     }
-
     function setFieldVal(id, val) { document.getElementById(id).value = val; }
-
     function toggleChip(fieldId, text, btn) {
       const el = document.getElementById(fieldId);
       const parts = el.value.split(",").map(s => s.trim()).filter(Boolean);
@@ -823,27 +770,18 @@
       else { parts.push(text); btn.classList.add("active"); }
       el.value = parts.join(", ");
     }
-
     function haversineKm(a, b) {
       const R = 6371, toRad = d => (d * Math.PI) / 180;
-      const h = Math.sin(toRad(b.lat - a.lat) / 2) ** 2 +
-        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lng - a.lng) / 2) ** 2;
+      const h = Math.sin(toRad(b.lat - a.lat) / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lng - a.lng) / 2) ** 2;
       return Math.max(0, 2 * R * Math.asin(Math.sqrt(h)));
     }
-
-    function getGeoCache() {
-      try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || "{}"); } catch (_) { return {}; }
-    }
-
+    function getGeoCache() { try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || "{}"); } catch (_) { return {}; } }
     function getHospitalCoord(id) {
       const base = hospitalCoords[id] || hospitalCoords.h1;
       const cached = getGeoCache()[id];
-      if (cached && typeof cached.lat === "number" && haversineKm(base, cached) <= 5) {
-        return { lat: cached.lat, lng: cached.lng };
-      }
+      if (cached && typeof cached.lat === "number" && haversineKm(base, cached) <= 5) return { lat: cached.lat, lng: cached.lng };
       return { ...base };
     }
-
     async function syncHospitalCoordsFromOsm() {
       if (geoSyncStarted || netMode !== 0) return;
       geoSyncStarted = true;
@@ -865,21 +803,18 @@
         await new Promise(r => setTimeout(r, 1100));
       }
     }
-
     function getTrafficMultiplier() {
       const h = new Date().getHours();
       if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return 1.75;
       if (h >= 10 && h <= 16) return 1.35;
       return 1.15;
     }
-
     function bindEtaManualLock() {
       ["eta", "updEta"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener("input", () => { etaManualLock = true; });
       });
     }
-
     function setRadiusFilter(r) {
       radiusKm = r;
       document.getElementById("rad5").classList.toggle("active", r === 5);
@@ -887,9 +822,7 @@
       document.getElementById("radAll").classList.toggle("active", r >= 999);
       renderHospitals();
     }
-
     function getCapacityMap() { return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}"); }
-
     async function queryOsrmRoute(origin, dest, geometries = false) {
       const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?${geometries ? "overview=full&geometries=geojson" : "overview=false"}`;
       const controller = new AbortController();
@@ -901,34 +834,21 @@
         const data = await res.json();
         const route = data?.routes?.[0];
         if (!route || typeof route.distance !== "number") throw new Error("No route");
-        return {
-          ok: true,
-          km: Number(Math.max(0.1, route.distance / 1000).toFixed(1)),
-          durationMin: route.duration / 60,
-          coords: geometries && route.geometry?.coordinates?.length ? route.geometry.coordinates.map(([lng, lat]) => [lat, lng]) : null
-        };
-      } catch (err) {
-        clearTimeout(timer);
-        return { ok: false, error: err?.message || "OSRM error" };
-      }
+        return { ok: true, km: Number(Math.max(0.1, route.distance / 1000).toFixed(1)), durationMin: route.duration / 60, coords: geometries && route.geometry?.coordinates?.length ? route.geometry.coordinates.map(([lng, lat]) => [lat, lng]) : null };
+      } catch (err) { clearTimeout(timer); return { ok: false, error: err?.message || "OSRM error" }; }
     }
-
     function pushLiveTrackingToCase(origin) {
       if (!activeCaseId) return;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
       const target = cases.find(c => c.id === activeCaseId);
       if (!target || !target.dest) return;
       const straightKm = Math.max(0.1, haversineKm(origin, target.dest));
-      const etaMin = etaManualLock
-        ? Number(document.getElementById("updEta")?.value || target.eta || 5)
-        : Math.max(1, Math.round((straightKm * 1.45 / 28) * 60 * (getTrafficMultiplier() / 1.35)));
+      const etaMin = etaManualLock ? Number(document.getElementById("updEta")?.value || target.eta || 5) : Math.max(1, Math.round((straightKm * 1.45 / 28) * 60 * (getTrafficMultiplier() / 1.35)));
       target.origin = { lat: origin.lat, lng: origin.lng };
       if (!target.isRoadRoute) target.distanceKm = Number((straightKm * 1.45).toFixed(1));
-      target.eta = etaMin;
-      target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
+      target.eta = etaMin; target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
       localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
     }
-
     function startLiveGpsWatch() {
       if (!navigator.geolocation || watchId !== null) return;
       watchId = navigator.geolocation.watchPosition(
@@ -942,14 +862,10 @@
           if (!document.getElementById("viewTracking").classList.contains("hidden")) renderTrackingView();
           if (selectedHosp && (Date.now() - lastOsrmAt > 15000)) updateGpsEta(false);
         },
-        () => {
-          const banner = document.getElementById("liveGpsBanner");
-          if (banner) banner.textContent = "📍 ดึง GPS ไม่ได้ (ใช้ระยะทางอ้างอิง)";
-        },
+        () => { const banner = document.getElementById("liveGpsBanner"); if (banner) banner.textContent = "📍 ดึง GPS ไม่ได้ (ใช้ระยะทางอ้างอิง)"; },
         { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
       );
     }
-
     async function updateGpsEta(manual = false) {
       const gpsNote = document.getElementById("gpsStatus");
       if (!selectedHosp) return;
@@ -972,28 +888,21 @@
       document.getElementById("travelStatus").value = `ห่างอีก ${km.toFixed(1)} km • ถึงใน ~${etaMin} นาที (${source})`;
       if (gpsNote) gpsNote.textContent = `GPS: ${km.toFixed(1)} km → ${etaMin} นาที (${source})`;
     }
-
     async function drawRouteFromCase(forceOsrm = false) {
       if (!window.L || !activeCaseId) return;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
       const c = cases.find(x => x.id === activeCaseId);
       if (!c || !c.origin || !c.dest) return;
       const origin = c.origin, dest = c.dest, notice = document.getElementById("routeNotice");
-
       if (!liveMap) {
         liveMap = L.map("responderMap").setView([origin.lat, origin.lng], 14);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(liveMap);
         ambMarker = L.marker([origin.lat, origin.lng], { icon: makeEmojiIcon("🚐") }).addTo(liveMap).bindPopup("🚐 รถตู้กู้ภัย");
         hospMarker = L.marker([dest.lat, dest.lng], { icon: makeEmojiIcon("🏥") }).addTo(liveMap).bindPopup(`🏥 ${c.hospital || "โรงพยาบาล"}`);
       }
-
-      ambMarker.setLatLng([origin.lat, origin.lng]);
-      hospMarker.setLatLng([dest.lat, dest.lng]);
-
+      ambMarker.setLatLng([origin.lat, origin.lng]); hospMarker.setLatLng([dest.lat, dest.lng]);
       const key = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${dest.lat.toFixed(4)},${dest.lng.toFixed(4)}`;
-      let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]];
-      let isRoad = !!c.isRoadRoute;
-
+      let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]], isRoad = !!c.isRoadRoute;
       if (netMode === 0 && (forceOsrm || !c.isRoadRoute || key !== lastRouteKey)) {
         const r = await queryOsrmRoute(origin, dest, true);
         if (r.ok && r.coords) {
@@ -1008,24 +917,13 @@
           document.getElementById("trackEta").textContent = `${c.eta} นาที`;
           document.getElementById("trackUpdated").textContent = c.gpsUpdatedAt;
           if (notice) notice.classList.add("hidden");
-        } else if (notice) {
-          notice.classList.remove("hidden");
-          notice.textContent = `⚠️ ดึงเส้นทางถนน OSRM ไม่สำเร็จ (${r.error})`;
-        }
-      } else if (c.isRoadRoute && routeLayer) {
-        isRoad = true; coords = routeLayer.getLatLngs();
-      }
-
-      if (routeLayer) {
-        routeLayer.setLatLngs(coords);
-        routeLayer.setStyle({ color: isRoad ? "#dc2626" : "#64748b", dashArray: isRoad ? null : "6, 8" });
-      } else {
-        routeLayer = L.polyline(coords, { color: isRoad ? "#dc2626" : "#64748b", weight: 5, dashArray: isRoad ? null : "6, 8" }).addTo(liveMap);
-      }
+        } else if (notice) { notice.classList.remove("hidden"); notice.textContent = `⚠️ ดึงเส้นทางถนน OSRM ไม่สำเร็จ (${r.error})`; }
+      } else if (c.isRoadRoute && routeLayer) { isRoad = true; coords = routeLayer.getLatLngs(); }
+      if (routeLayer) { routeLayer.setLatLngs(coords); routeLayer.setStyle({ color: isRoad ? "#dc2626" : "#64748b", dashArray: isRoad ? null : "6, 8" }); }
+      else routeLayer = L.polyline(coords, { color: isRoad ? "#dc2626" : "#64748b", weight: 5, dashArray: isRoad ? null : "6, 8" }).addTo(liveMap);
       liveMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [28, 28] });
       setTimeout(() => liveMap && liveMap.invalidateSize(), 120);
     }
-
     function simulateApproach() {
       if (!activeCaseId) return;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
@@ -1033,25 +931,20 @@
       if (!c || !c.dest) return;
       const base = c.origin || currentOrigin || { lat: c.dest.lat + 0.03, lng: c.dest.lng + 0.03 };
       c.origin = { lat: base.lat + (c.dest.lat - base.lat) * 0.25, lng: base.lng + (c.dest.lng - base.lng) * 0.25 };
-      c.isRoadRoute = false;
-      etaManualLock = false;
+      c.isRoadRoute = false; etaManualLock = false;
       localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
-      renderTrackingView();
-      drawRouteFromCase(true);
+      renderTrackingView(); drawRouteFromCase(true);
     }
-
     function nextCaseCode() {
       const seq = Number(localStorage.getItem("rescuelink_case_seq") || "0") + 1;
       localStorage.setItem("rescuelink_case_seq", String(seq));
       return `#${seq}`;
     }
-
     function updateCaseChip() {
       const el = document.getElementById("activeCaseChip");
       const nextNum = Number(localStorage.getItem("rescuelink_case_seq") || "0") + 1;
       el.textContent = activeCaseCode ? `หมายเลขเคส: ${activeCaseCode}` : `หมายเลขเคส: ถัดไปคือ #${nextNum}`;
     }
-
     function setUnknownName(sex) {
       if (sex === "male") {
         const n = Number(localStorage.getItem("rescuelink_unknown_male_seq") || "0") + 1;
@@ -1065,33 +958,23 @@
         selectGender("หญิง", document.getElementById("g-female"));
       }
     }
-
-    function hideAllViews() {
-      ["viewAuth", "viewSettings", "viewHospital", "viewForm", "viewTracking"].forEach(id => document.getElementById(id).classList.add("hidden"));
-    }
-
+    function hideAllViews() { ["viewAuth", "viewSettings", "viewHospital", "viewForm", "viewTracking"].forEach(id => document.getElementById(id).classList.add("hidden")); }
     function checkSession() {
       const session = JSON.parse(localStorage.getItem("rescuelink_responder_session") || "null");
       if (session && session.verified) {
         localStorage.setItem("rescuelink_device_role", "responder");
         document.getElementById("userLabel").textContent = `• ${session.username}`;
         document.getElementById("sessionInfo").textContent = `ผู้ใช้งาน: ${session.username} | สถานะ: ยืนยัน OTP แล้ว`;
-        startLiveGpsWatch();
-        syncHospitalCoordsFromOsm();
-        showHospitalView();
-      } else {
-        hideAllViews();
-        document.getElementById("viewAuth").classList.remove("hidden");
-      }
+        document.getElementById("geminiKeyInput").value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+        startLiveGpsWatch(); syncHospitalCoordsFromOsm(); showHospitalView();
+      } else { hideAllViews(); document.getElementById("viewAuth").classList.remove("hidden"); }
     }
-
     function switchAuthTab(tab) {
       document.getElementById("tabRegister").classList.toggle("active", tab === "register");
       document.getElementById("tabLogin").classList.toggle("active", tab === "login");
       document.getElementById("formRegister").classList.toggle("hidden", tab !== "register");
       document.getElementById("formLogin").classList.toggle("hidden", tab !== "login");
     }
-
     function requestOtp() {
       const u = document.getElementById("regUser").value.trim(), cid = document.getElementById("regCid").value.trim(), p = document.getElementById("regPass").value;
       if (!u || cid.length !== 13 || !p) { alert("กรอกข้อมูลให้ครบ"); return; }
@@ -1102,7 +985,6 @@
       document.getElementById("otpStep").classList.remove("hidden");
       alert("ส่งคำขอ OTP ไปยังระบบโรงพยาบาลแล้ว");
     }
-
     function verifyAndLogin() {
       const u = document.getElementById("regUser").value.trim(), cid = document.getElementById("regCid").value.trim(), otp = document.getElementById("regOtp").value.trim();
       const reqs = JSON.parse(localStorage.getItem("rescuelink_otp_requests") || "[]");
@@ -1114,7 +996,6 @@
       localStorage.setItem("rescuelink_responder_session", JSON.stringify({ username: u, verified: true }));
       checkSession();
     }
-
     function loginExisting() {
       const u = document.getElementById("loginUser").value.trim(), p = document.getElementById("loginPass").value;
       const users = JSON.parse(localStorage.getItem("rescuelink_responder_users") || "[]");
@@ -1122,64 +1003,52 @@
       localStorage.setItem("rescuelink_responder_session", JSON.stringify({ username: u, verified: true }));
       checkSession();
     }
-
     function toggleSettings() {
       prevView = ["viewHospital", "viewForm", "viewTracking"].find(id => !document.getElementById(id).classList.contains("hidden")) || "viewHospital";
       hideAllViews(); document.getElementById("viewSettings").classList.remove("hidden");
     }
     function closeSettings() { hideAllViews(); document.getElementById(prevView).classList.remove("hidden"); }
     function logoutResponder() { localStorage.removeItem("rescuelink_responder_session"); window.location.replace("index.html?choose=1"); }
-
     function renderHospitals() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase(), cap = getCapacityMap();
       let list = hospitals.map(h => ({ ...h, liveDist: currentOrigin ? haversineKm(currentOrigin, getHospitalCoord(h.id)) * 1.45 : h.dist }));
       if (q) list = list.filter(h => h.name.toLowerCase().includes(q));
-      else {
-        list.sort((a, b) => a.liveDist - b.liveDist);
-        const within = list.filter(h => h.liveDist <= radiusKm);
-        list = within.length ? within : list.slice(0, 3);
-      }
+      else { list.sort((a, b) => a.liveDist - b.liveDist); const within = list.filter(h => h.liveDist <= radiusKm); list = within.length ? within : list.slice(0, 3); }
       list.sort((a, b) => a.liveDist - b.liveDist);
       document.getElementById("hospitalList").innerHTML = list.map(h => {
         const isFull = !!cap[h.id];
-        const badge = isFull
-          ? `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#fee2e2;color:#dc2626;">🔴 เต็ม</span>`
-          : `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#dcfce7;color:#16a34a;">🟢 พร้อมรับ</span>`;
+        const badge = isFull ? `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#fee2e2;color:#dc2626;">🔴 เต็ม</span>` : `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#dcfce7;color:#16a34a;">🟢 พร้อมรับ</span>`;
         return `<div class="hosp-card" onclick="selectHospital('${h.id}')"><div><div class="hosp-name">${h.name} <span style="font-size:11px;color:#64748b;">(${h.type})</span></div>${badge}</div><div class="hosp-dist">~${h.liveDist.toFixed(1)} km</div></div>`;
       }).join("");
     }
-
     function selectHospital(id) {
       const cap = getCapacityMap();
       if (cap[id] && !confirm("โรงพยาบาลนี้แจ้งสถานะว่า 'เต็ม' ต้องการส่งเคสไปที่นี่ต่อหรือไม่?")) return;
-      etaManualLock = false;
-      selectedHosp = hospitals.find(h => h.id === id);
+      etaManualLock = false; selectedHosp = hospitals.find(h => h.id === id);
       document.getElementById("selectedHospName").textContent = selectedHosp.name;
       document.getElementById("capturedAt").value = new Date().toLocaleString("th-TH");
       updateCaseChip(); hideAllViews(); document.getElementById("viewForm").classList.remove("hidden");
       renderFeedback(); updateGpsEta(false);
     }
-
     function showHospitalView() { renderHospitals(); hideAllViews(); document.getElementById("viewHospital").classList.remove("hidden"); }
-    function selectTriage(level, btn) { selectedTriage = level; document.querySelectorAll(".triage-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
+    function selectTriage(level, btn) {
+      selectedTriage = level;
+      document.querySelectorAll(".triage-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      refreshAiMonitorPreview();
+    }
     function cycleNetwork() {
       netMode = (netMode + 1) % 3;
-      const badge = document.getElementById("netBadge");
-      badge.className = "net-badge";
+      const badge = document.getElementById("netBadge"); badge.className = "net-badge";
       if (netMode === 0) { badge.textContent = "Online - Cloud"; syncHospitalCoordsFromOsm(); }
       if (netMode === 1) { badge.textContent = "Offline - Radio"; badge.classList.add("net-offline"); }
       if (netMode === 2) { badge.textContent = "รอสัญญาณ"; badge.classList.add("net-no-signal"); }
     }
-
     function sendCase(isUpdate) {
       const name = document.getElementById("patientName").value.trim(), incident = document.getElementById("incident").value.trim();
       const vitalsVal = document.getElementById("vitals").value.trim();
       if (!name || !incident || !selectedTriage) { alert("กรุณากรอกชื่อผู้ป่วย, เหตุการณ์ และระดับ Triage"); return; }
-      if (!isUpdate && !vitalsVal) {
-        alert("กรุณากรอกสัญญาณชีพ (หรือกดปุ่มกรอกด่วน) ก่อนส่งเคส");
-        document.getElementById("vitals").focus();
-        return;
-      }
+      if (!isUpdate && !vitalsVal) { alert("กรุณากรอกสัญญาณชีพก่อนส่งเคส"); document.getElementById("vitals").focus(); return; }
 
       const nowStr = new Date().toLocaleString("th-TH");
       document.getElementById("capturedAt").value = nowStr;
@@ -1188,39 +1057,34 @@
       const dest = selectedHosp ? getHospitalCoord(selectedHosp.id) : getHospitalCoord("h1");
       const origin = currentOrigin || { lat: dest.lat + 0.025, lng: dest.lng + 0.022 };
       const distKm = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
-      let target = cases.find(c => c.id === activeCaseId), usedCode = activeCaseCode;
+      let target = isUpdate ? cases.find(c => c.id === activeCaseId) : null, usedCode = activeCaseCode;
 
-      const finalVitals = vitalsVal || extractVitalsFromOcrText(ocrRawText) || (isUpdate ? target?.vitals || "" : "");
+      const finalVitals = vitalsVal;
       const finalTriage = Number(selectedTriage || target?.triage || 4);
-      const hasPhoto = Boolean(capturedPhotoUrl || target?.photoUrl);
+      const photoChanged = Boolean(capturedPhotoUrl && target?.photoKey && capturedPhotoKey !== target.photoKey);
+      const effectivePhotoUrl = capturedPhotoUrl || (photoChanged ? "" : (target?.photoUrl || ""));
+      const effectivePhotoKey = capturedPhotoUrl ? capturedPhotoKey : (photoChanged ? "" : (target?.photoKey || ""));
+      const hasPhoto = Boolean(effectivePhotoUrl);
       const finalAiImg = hasPhoto ? buildAiMonitorImageDataUrl(finalVitals, finalTriage, name) : "";
       const vitalsEntry = { time: nowStr, triage: finalTriage, vitals: finalVitals, loc: document.getElementById("loc").value, transport };
 
       if (isUpdate && target) {
         const escalated = Number(selectedTriage) < Number(target.triage);
         Object.assign(target, {
-          triage: finalTriage,
-          gender: document.getElementById("gender").value,
-          allergy: document.getElementById("allergy").value,
-          disease: document.getElementById("disease").value,
-          pupils: document.getElementById("pupils").value,
-          treatments: document.getElementById("treatments").value,
-          equipment: document.getElementById("equipment").value,
-          notes: document.getElementById("notes").value,
-          regularMeds: document.getElementById("regularMeds").value,
-          treatmentHistory: document.getElementById("treatmentHistory").value,
-          lastMeal: document.getElementById("lastMeal").value,
-          eta: Number(document.getElementById("eta").value) || target.eta,
-          vitals: finalVitals,
-          travelStatus: document.getElementById("travelStatus").value,
+          triage: finalTriage, gender: document.getElementById("gender").value,
+          allergy: document.getElementById("allergy").value, disease: document.getElementById("disease").value,
+          pupils: document.getElementById("pupils").value, treatments: document.getElementById("treatments").value,
+          equipment: document.getElementById("equipment").value, notes: document.getElementById("notes").value,
+          regularMeds: document.getElementById("regularMeds").value, treatmentHistory: document.getElementById("treatmentHistory").value,
+          lastMeal: document.getElementById("lastMeal").value, eta: Number(document.getElementById("eta").value) || target.eta,
+          vitals: finalVitals, travelStatus: document.getElementById("travelStatus").value,
           origin, dest, distanceKm: distKm, isRoadRoute: false,
-          photoUrl: capturedPhotoUrl || target.photoUrl || "",
+          photoUrl: effectivePhotoUrl, photoKey: effectivePhotoKey,
           aiImageUrl: finalAiImg,
-          aiSummary: aiSummaryText || (finalVitals ? `อ้างอิงค่าล่าสุด: ${finalVitals}` : ""),
+          aiSummary: aiSummaryText || (finalAiImg ? `อ้างอิงค่าล่าสุด: ${finalVitals}` : ""),
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"), transport, updatedAt: nowStr
         });
-        target.timeline = target.timeline || [];
-        target.timeline.unshift(vitalsEntry);
+        target.timeline = target.timeline || []; target.timeline.unshift(vitalsEntry);
         if (escalated) target.acked = false;
       } else {
         const newId = Date.now().toString();
@@ -1236,8 +1100,7 @@
           pupils: document.getElementById("pupils").value, treatments: document.getElementById("treatments").value,
           moi: document.getElementById("moi").value, eta: Number(document.getElementById("eta").value) || 5,
           distanceKm: distKm, isRoadRoute: false, origin, dest,
-          photoUrl: capturedPhotoUrl || "",
-          aiImageUrl: finalAiImg,
+          photoUrl: effectivePhotoUrl, photoKey: effectivePhotoKey, aiImageUrl: finalAiImg,
           aiSummary: aiSummaryText || (finalAiImg ? `อ้างอิงค่าล่าสุด: ${finalVitals}` : ""),
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"), travelStatus: document.getElementById("travelStatus").value,
           capturedAt: nowStr, updatedAt: nowStr, notes: document.getElementById("notes").value,
@@ -1245,12 +1108,9 @@
         });
       }
       localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
-      const box = document.getElementById("statusBox");
-      box.classList.remove("hidden");
-      box.textContent = `เคส ${usedCode}: ส่งข้อมูลสำเร็จ (${transport})`;
+      const box = document.getElementById("statusBox"); box.classList.remove("hidden"); box.textContent = `เคส ${usedCode}: ส่งข้อมูลสำเร็จ (${transport})`;
       openTrackingView();
     }
-
     function openTrackingView() {
       hideAllViews(); document.getElementById("viewTracking").classList.remove("hidden");
       const c = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]").find(x => x.id === activeCaseId);
@@ -1263,7 +1123,6 @@
       }
       renderTrackingView(); drawRouteFromCase(true);
     }
-
     function renderTrackingView() {
       if (!activeCaseId || document.getElementById("viewTracking").classList.contains("hidden")) return;
       const c = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]").find(x => x.id === activeCaseId);
@@ -1281,7 +1140,6 @@
         : `<div class="feedback-item">ยังไม่มีข้อความตอบกลับจากโรงพยาบาล</div>`;
       drawRouteFromCase(false);
     }
-
     function sendUpdateFromTracking() {
       if (!activeCaseId) return;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
@@ -1305,39 +1163,31 @@
       target.timeline.unshift({ time: nowStr, triage: newTriage, vitals: target.vitals, loc: target.loc, transport: target.transport || "Online-Cloud" });
       if (escalated) target.acked = false;
       localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
-      const box = document.getElementById("trackAlert");
-      box.classList.remove("hidden"); box.textContent = `อัปเดตอาการเคส ${target.caseCode} แล้ว (${nowStr})`;
+      const box = document.getElementById("trackAlert"); box.classList.remove("hidden"); box.textContent = `อัปเดตอาการเคส ${target.caseCode} แล้ว (${nowStr})`;
       renderTrackingView();
     }
-
     function editFullForm() { hideAllViews(); document.getElementById("viewForm").classList.remove("hidden"); }
     function startNewCase() {
       activeCaseId = null; activeCaseCode = null; selectedTriage = null; etaManualLock = false;
-      capturedPhotoUrl = ""; aiMonitorImageUrl = ""; aiSummaryText = ""; ocrRawText = "";
+      capturedPhotoUrl = ""; capturedPhotoKey = ""; aiMonitorImageUrl = ""; aiSummaryText = "";
       document.getElementById("aiPhotoInput").value = "";
       document.getElementById("aiPhotoPreview").classList.add("hidden");
-      document.getElementById("aiPhotoStatus").textContent = "อัปโหลดรูปจอมอนิเตอร์ ระบบจะลองอ่านหลายโซนของภาพใหม่ (ถ้าไม่ได้ให้กดปุ่มกรอกด่วนหรือพิมพ์เอง)";
+      document.getElementById("aiMonitorPreview").classList.add("hidden");
+      document.getElementById("aiPhotoStatus").textContent = "อัปโหลดรูปจอมอนิเตอร์ ระบบจะอ่านด้วย Vision AI แล้วเติมค่าให้อัตโนมัติ";
       document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
       selectGender("ไม่ทราบ", document.getElementById("g-unknown"));
       selectLoc("Alert", document.getElementById("loc-Alert"));
-      ["patientName","incident","bodyInfo","vitals","allergy","regularMeds","treatmentHistory","lastMeal","disease","equipment","pupils","treatments","moi","notes"].forEach(id => {
-        document.getElementById(id).value = "";
-      });
+      ["patientName","incident","bodyInfo","vitals","allergy","regularMeds","treatmentHistory","lastMeal","disease","equipment","pupils","treatments","moi","notes"].forEach(id => { document.getElementById(id).value = ""; });
       updateCaseChip(); showHospitalView();
     }
-
     function renderFeedback() {
       if (!activeCaseId) return;
       const c = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]").find(x => x.id === activeCaseId);
       if (!c || !c.messages?.length) return;
       document.getElementById("feedbackList").innerHTML = c.messages.map(m => `<div class="feedback-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("");
     }
-
     checkSession(); bindEtaManualLock();
-    setInterval(() => {
-      updateCaseChip(); renderFeedback(); renderTrackingView();
-      if (!document.getElementById("viewHospital").classList.contains("hidden")) renderHospitals();
-    }, 1500);
+    setInterval(() => { updateCaseChip(); renderFeedback(); renderTrackingView(); if (!document.getElementById("viewHospital").classList.contains("hidden")) renderHospitals(); }, 1500);
   </script>
 </body>
 </html>

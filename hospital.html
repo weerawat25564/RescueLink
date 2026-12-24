@@ -195,7 +195,9 @@
       const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : "-";
 
       const withoutBp = bpMatch ? raw.replace(bpMatch[0], " ") : raw;
-      const spo2Match = withoutBp.match(/\b(100|9\d|8\d)\s*%/) || withoutBp.match(/\bSpO2\s*[:=]?\s*(\d{2,3})\b/i);
+      const spo2Match =
+        withoutBp.match(/\b(100|9\d|8\d)\s*%/) ||
+        withoutBp.match(/\bSpO2\s*[:=]?\s*(\d{2,3})\b/i);
       const hrMatch = withoutBp.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i);
       const rrMatch = withoutBp.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i);
       const tempMatch = withoutBp.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/);

@@ -669,14 +669,17 @@
 
       const prompt = `Read the patient monitor screen in this image. Return ONLY a JSON object with keys: "bp" (e.g. "135/74" or null), "hr" (integer or null), "rr" (integer or null), "spo2" (integer 0-100 or null), "temp" (float like 37.0 or null). Do not guess numbers that are not clearly visible.`;
 
-      const modelCandidates = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"];
+      const modelCandidates = ["gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
       let lastErr = "HTTP 404";
 
       for (const model of modelCandidates) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
             body: JSON.stringify({
               contents: [{
                 parts: [
@@ -687,6 +690,7 @@
               generationConfig: { response_mime_type: "application/json" }
             })
           });
+          clearTimeout(timer);
           if (!res.ok) {
             lastErr = `${model}: HTTP ${res.status}`;
             if (res.status === 404) continue;
@@ -704,7 +708,8 @@
           ].filter(Boolean);
           return parts.length ? { ok: true, vitals: parts.join(", ") } : { ok: false, reason: "empty" };
         } catch (e) {
-          lastErr = e.message;
+          clearTimeout(timer);
+          lastErr = e.name === "AbortError" ? `${model}: ช้าเกิน 8 วิ` : e.message;
         }
       }
       return { ok: false, reason: lastErr };
@@ -731,12 +736,12 @@
         const img = new Image();
         img.onload = async () => {
           const canvas = document.createElement("canvas");
-          const scale = Math.min(1, 1024 / img.width);
+          const scale = Math.min(1, 640 / img.width);
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          capturedPhotoUrl = canvas.toDataURL("image/jpeg", 0.85);
+          capturedPhotoUrl = canvas.toDataURL("image/jpeg", 0.7);
           preview.src = capturedPhotoUrl;
           preview.classList.remove("hidden");
 

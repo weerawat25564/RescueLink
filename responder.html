@@ -693,7 +693,7 @@
           clearTimeout(timer);
           if (!res.ok) {
             lastErr = `${model}: HTTP ${res.status}`;
-            if (res.status === 404) continue;
+if (res.status === 404 || res.status === 429 || res.status === 503) continue;
             return { ok: false, reason: lastErr };
           }
           const json = await res.json();

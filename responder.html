@@ -669,7 +669,7 @@
 
       const prompt = `Read the patient monitor screen in this image. Return ONLY a JSON object with keys: "bp" (e.g. "135/74" or null), "hr" (integer or null), "rr" (integer or null), "spo2" (integer 0-100 or null), "temp" (float like 37.0 or null). Do not guess numbers that are not clearly visible.`;
 
-      const modelCandidates = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+      const modelCandidates = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"];
       let lastErr = "HTTP 404";
 
       for (const model of modelCandidates) {

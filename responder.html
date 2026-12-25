@@ -626,7 +626,7 @@
         withoutBp.match(/\bSpO2\s*[:=]?\s*(\d{2,3})\b/i);
       const hrMatch = withoutBp.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i);
       const rrMatch = withoutBp.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i);
-      const tempMatch = withoutBp.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/);
+      const tempMatch = withoutBp.match(/\bTemp(?:erature)?\s*[:=]?\s*(3[4-9](?:\.\d)?|4[0-2](?:\.\d)?)\s*°?C?\b/i) || withoutBp.match(/\b(3[4-9](?:\.\d)?|4[0-2](?:\.\d)?)\s*°?C?\b/i);
       return {
         bp,
         hr: hrMatch ? hrMatch[1] : "-",
@@ -1327,3 +1327,4 @@
     setInterval(() => { updateCaseChip(); renderFeedback(); renderTrackingView(); if (!document.getElementById("viewHospital").classList.contains("hidden")) renderHospitals(); }, 1500);
   </script>
 </body>
+</html>

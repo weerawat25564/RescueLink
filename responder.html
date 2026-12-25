@@ -1145,8 +1145,7 @@ const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)
       const name = document.getElementById("patientName").value.trim(), incident = document.getElementById("incident").value.trim();
       const vitalsVal = document.getElementById("vitals").value.trim();
       if (!name || !incident || !selectedTriage) { alert("กรุณากรอกชื่อผู้ป่วย, เหตุการณ์ และระดับ Triage"); return; }
-      if (!isUpdate && !vitalsVal) { alert("กรุณากรอกสัญญาณชีพก่อนส่งเคส"); document.getElementById("vitals").focus(); return; }
-
+      
       const nowStr = new Date().toLocaleString("th-TH");
       document.getElementById("capturedAt").value = nowStr;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");

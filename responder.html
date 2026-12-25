@@ -351,13 +351,19 @@
     </div>
 
     <div class="field">
-      <label>7. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="vitals" oninput="refreshAiMonitorPreview()" placeholder="เช่น 135/74, HR 69, RR 16, 99%, 37.0°C" />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','135/74, HR 69, RR 16, 99%, 37.0°C');refreshAiMonitorPreview()">เดโมปกติ</button>
-        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','139/50, HR 76, RR 30, 100%');refreshAiMonitorPreview()">เดโม Philips</button>
-        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','88/52, HR 128, RR 28, 91%, 36.4°C');refreshAiMonitorPreview()">ช็อก/วิกฤต</button>
-      </div>
+      <label>7. สัญญาณชีพ <span class="imp">(สำคัญ — ไม่บังคับกรอก)</span></label>
+      <label for="vitalBP">ความดันโลหิต (BP: Blood Pressure) — mmHg</label>
+      <input type="text" id="vitalBP" inputmode="numeric" placeholder="เช่น 120/80" oninput="syncVitals()" />
+      <label for="vitalHR" style="margin-top:10px;">อัตราการเต้นของหัวใจ (HR: Heart Rate) — ครั้ง/นาที</label>
+      <input type="number" min="0" max="300" id="vitalHR" placeholder="เช่น 80" oninput="syncVitals()" />
+      <label for="vitalRR" style="margin-top:10px;">อัตราการหายใจ (RR: Respiratory Rate) — ครั้ง/นาที</label>
+      <input type="number" min="0" max="100" id="vitalRR" placeholder="เช่น 18" oninput="syncVitals()" />
+      <label for="vitalSpO2" style="margin-top:10px;">ความอิ่มตัวของออกซิเจนในเลือด (SpO₂: Peripheral Oxygen Saturation) — %</label>
+      <input type="number" min="0" max="100" id="vitalSpO2" placeholder="เช่น 98" oninput="syncVitals()" />
+      <label for="vitalTemp" style="margin-top:10px;">อุณหภูมิร่างกาย (Temp: Body Temperature) — °C</label>
+      <input type="number" step="0.1" min="25" max="45" id="vitalTemp" placeholder="เช่น 37.0" oninput="syncVitals()" />
+      <input type="hidden" id="vitals" />
+      <div class="gps-note">กรอกเฉพาะค่าที่ตรวจวัดได้ ไม่จำเป็นต้องกรอกครบทั้ง 5 ค่า หากไม่มีข้อมูลให้เว้นว่างไว้</div>
     </div>
 
     <div class="field">
@@ -578,6 +584,38 @@
       document.getElementById("keyStatus").textContent = k ? "✅ บันทึก API Key แล้ว" : "ลบ API Key แล้ว";
     }
 
+    function syncVitals() {
+      const bp = document.getElementById("vitalBP").value.trim();
+      const hr = document.getElementById("vitalHR").value.trim();
+      const rr = document.getElementById("vitalRR").value.trim();
+      const spo2 = document.getElementById("vitalSpO2").value.trim();
+      const temp = document.getElementById("vitalTemp").value.trim();
+      const values = [
+        bp ? `BP ${bp} mmHg` : "",
+        hr ? `HR ${hr} bpm` : "",
+        rr ? `RR ${rr} ครั้ง/นาที` : "",
+        spo2 ? `SpO2 ${spo2}%` : "",
+        temp ? `Temp ${temp}°C` : ""
+      ].filter(Boolean);
+      document.getElementById("vitals").value = values.join(", ");
+      refreshAiMonitorPreview();
+    }
+
+    function setVitalsFromString(vitalsText) {
+      const raw = String(vitalsText || "");
+      const bp = raw.match(/(?:BP\s*)?(\d{2,3}\s*\/\s*\d{2,3})/i);
+      const hr = raw.match(/\bHR\s*[:=]?\s*(\d{1,3})/i);
+      const rr = raw.match(/\bRR\s*[:=]?\s*(\d{1,3})/i);
+      const spo2 = raw.match(/(?:SpO2\s*[:=]?\s*)?(100|\d{1,2})\s*%/i);
+      const temp = raw.match(/(?:Temp(?:erature)?\s*[:=]?\s*)?(\d{2}\.\d)\s*°?C?/i);
+      document.getElementById("vitalBP").value = bp ? bp[1].replace(/\s+/g, "") : "";
+      document.getElementById("vitalHR").value = hr ? hr[1] : "";
+      document.getElementById("vitalRR").value = rr ? rr[1] : "";
+      document.getElementById("vitalSpO2").value = spo2 ? spo2[1] : "";
+      document.getElementById("vitalTemp").value = temp ? temp[1] : "";
+      syncVitals();
+    }
+
     function parseVitalsString(vitalsText) {
       const raw = String(vitalsText || "");
       const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
@@ -658,7 +696,7 @@
       document.getElementById("aiPhotoInput").value = "";
       document.getElementById("aiPhotoPreview").classList.add("hidden");
       document.getElementById("aiMonitorPreview").classList.add("hidden");
-      document.getElementById("vitals").value = "";
+      ["vitals", "vitalBP", "vitalHR", "vitalRR", "vitalSpO2", "vitalTemp"].forEach(id => { document.getElementById(id).value = ""; });
       document.getElementById("aiPhotoStatus").textContent = "ล้างรูปและค่าสัญญาณชีพแล้ว";
     }
 
@@ -706,8 +744,8 @@
       const prompt = `Read the patient monitor screen in this image. Return ONLY a JSON object with keys: "bp" (string like "135/74" or null), "hr" (number or null), "rr" (number or null), "spo2" (number 0-100 or null), "temp" (number like 37.0 or null). Do not invent values that are not visible.`;
 
       const cached = localStorage.getItem(GEMINI_MODEL_CACHE_KEY);
-      const baseList = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)));
+      const baseList = ["gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"];
+      const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)));
       let lastErr = "HTTP 404";
       let all404 = true;
 
@@ -795,7 +833,7 @@ const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)
       aiMonitorImageUrl = "";
       aiSummaryText = "";
       const vitalsEl = document.getElementById("vitals");
-      vitalsEl.value = "";
+      ["vitals", "vitalBP", "vitalHR", "vitalRR", "vitalSpO2", "vitalTemp"].forEach(id => { document.getElementById(id).value = ""; });
       document.getElementById("aiMonitorPreview").classList.add("hidden");
 
       const status = document.getElementById("aiPhotoStatus");
@@ -818,14 +856,14 @@ const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)
 
           const result = await extractVitalsWithVisionAI(capturedPhotoUrl);
           if (result.ok) {
-            vitalsEl.value = result.vitals;
+            setVitalsFromString(result.vitals);
             aiSummaryText = `Vision AI (${result.model || "Gemini"}) อ่านค่า: ${result.vitals}`;
             status.textContent = `✅ อ่านค่าสำเร็จ (${result.model || "Gemini"}): ${result.vitals}`;
           } else if (result.reason === "no_key") {
             status.textContent = "⚠️ ยังไม่ได้ใส่ Gemini API Key (กดปุ่มตั้งค่ามุมขวาบน) — หรือกดปุ่มกรอกด่วนด้านล่างได้เลย";
           } else {
             status.textContent = `⚠️ Vision AI อ่านไม่สำเร็จ (${result.reason}) — กรุณากรอกค่าในช่องด้านล่าง`;
-            vitalsEl.focus();
+            document.getElementById("vitalHR").focus();
           }
           refreshAiMonitorPreview();
         };
@@ -847,7 +885,10 @@ const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)
       document.querySelectorAll(".loc-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
     }
-    function setFieldVal(id, val) { document.getElementById(id).value = val; }
+    function setFieldVal(id, val) {
+      if (id === "vitals") { setVitalsFromString(val); return; }
+      document.getElementById(id).value = val;
+    }
     function toggleChip(fieldId, text, btn) {
       const el = document.getElementById(fieldId);
       const parts = el.value.split(",").map(s => s.trim()).filter(Boolean);
@@ -1145,7 +1186,7 @@ const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)
       const name = document.getElementById("patientName").value.trim(), incident = document.getElementById("incident").value.trim();
       const vitalsVal = document.getElementById("vitals").value.trim();
       if (!name || !incident || !selectedTriage) { alert("กรุณากรอกชื่อผู้ป่วย, เหตุการณ์ และระดับ Triage"); return; }
-      
+
       const nowStr = new Date().toLocaleString("th-TH");
       document.getElementById("capturedAt").value = nowStr;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
@@ -1273,7 +1314,7 @@ const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)
       document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
       selectGender("ไม่ทราบ", document.getElementById("g-unknown"));
       selectLoc("Alert", document.getElementById("loc-Alert"));
-      ["patientName","incident","bodyInfo","vitals","allergy","regularMeds","treatmentHistory","lastMeal","disease","equipment","pupils","treatments","moi","notes"].forEach(id => { document.getElementById(id).value = ""; });
+      ["patientName","incident","bodyInfo","vitals","vitalBP","vitalHR","vitalRR","vitalSpO2","vitalTemp","allergy","regularMeds","treatmentHistory","lastMeal","disease","equipment","pupils","treatments","moi","notes"].forEach(id => { document.getElementById(id).value = ""; });
       updateCaseChip(); showHospitalView();
     }
     function renderFeedback() {
@@ -1286,4 +1327,3 @@ const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)
     setInterval(() => { updateCaseChip(); renderFeedback(); renderTrackingView(); if (!document.getElementById("viewHospital").classList.contains("hidden")) renderHospitals(); }, 1500);
   </script>
 </body>
-</html>

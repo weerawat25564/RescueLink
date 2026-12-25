@@ -188,45 +188,23 @@
       <p style="margin:0 0 14px;color:#475569;font-size:13px;">
         ลงทะเบียนครั้งแรกด้วยเลขบัตร 13 หลัก และนำรหัส OTP ที่รับจากโรงพยาบาลมายืนยัน ระบบจะจำ Session ถาวร
       </p>
-
       <div class="tabs">
         <button class="tab-btn active" id="tabRegister" onclick="switchAuthTab('register')">ลงทะเบียน + OTP</button>
         <button class="tab-btn" id="tabLogin" onclick="switchAuthTab('login')">เข้าสู่ระบบ</button>
       </div>
-
       <div id="formRegister">
-        <div class="field">
-          <label>Username <span class="req">(ต้องระบุ)</span></label>
-          <input id="regUser" placeholder="เช่น rescue_bkk01" />
-        </div>
-        <div class="field">
-          <label>เลขประจำตัวบัตรประชาชน (13 หลัก) <span class="req">(ต้องระบุ)</span></label>
-          <input id="regCid" maxlength="13" placeholder="1234567890123" />
-        </div>
-        <div class="field">
-          <label>Password <span class="req">(ต้องระบุ)</span></label>
-          <input type="password" id="regPass" placeholder="ตั้งรหัสผ่าน" />
-        </div>
+        <div class="field"><label>Username <span class="req">(ต้องระบุ)</span></label><input id="regUser" placeholder="เช่น rescue_bkk01" /></div>
+        <div class="field"><label>เลขประจำตัวบัตรประชาชน (13 หลัก) <span class="req">(ต้องระบุ)</span></label><input id="regCid" maxlength="13" placeholder="1234567890123" /></div>
+        <div class="field"><label>Password <span class="req">(ต้องระบุ)</span></label><input type="password" id="regPass" placeholder="ตั้งรหัสผ่าน" /></div>
         <button class="btn-secondary" onclick="requestOtp()">1. ส่งคำขอ OTP ไปยังโรงพยาบาล</button>
-
         <div id="otpStep" class="hidden" style="margin-top:12px;">
-          <div class="field">
-            <label>รหัส OTP 6 หลัก (รับจากเจ้าหน้าที่โรงพยาบาล)</label>
-            <input id="regOtp" maxlength="6" placeholder="กรอกรหัส OTP" />
-          </div>
+          <div class="field"><label>รหัส OTP 6 หลัก</label><input id="regOtp" maxlength="6" placeholder="กรอกรหัส OTP" /></div>
           <button class="btn-primary" onclick="verifyAndLogin()">2. ยืนยัน OTP และเข้าใช้งานถาวร</button>
         </div>
       </div>
-
       <div id="formLogin" class="hidden">
-        <div class="field">
-          <label>Username</label>
-          <input id="loginUser" placeholder="username ที่ลงทะเบียนไว้" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="loginPass" placeholder="รหัสผ่าน" />
-        </div>
+        <div class="field"><label>Username</label><input id="loginUser" placeholder="username ที่ลงทะเบียนไว้" /></div>
+        <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="รหัสผ่าน" /></div>
         <button class="btn-primary" onclick="loginExisting()">เข้าสู่ระบบ</button>
       </div>
     </div>
@@ -237,9 +215,12 @@
       <h3 style="margin:0 0 8px;">ตั้งค่าบัญชีเจ้าหน้าที่ & Vision AI</h3>
       <p id="sessionInfo" style="font-size:14px;color:#334155;"></p>
       <div class="field" style="margin-top:12px;">
-        <label>Gemini API Key (สำหรับอ่านรูปจอมอนิเตอร์อัตโนมัติ)</label>
+        <label>Gemini API Key (ใช้ร่วมกันทั้งฝั่งกู้ภัยและพยาบาล)</label>
         <input type="password" id="geminiKeyInput" placeholder="วาง AIzaSy... ที่นี่" />
-        <button class="btn-small" onclick="saveGeminiKey()">💾 บันทึก API Key</button>
+        <div class="btn-row">
+          <button class="btn-small" onclick="saveGeminiKey()">💾 บันทึก API Key</button>
+          <button class="btn-small" onclick="resetAiCache()">🧹 ล้างแคชโมเดล AI</button>
+        </div>
         <div id="keyStatus" class="gps-note"></div>
       </div>
       <button class="btn-secondary" onclick="logoutResponder()">ออกจากระบบ (Log out)</button>
@@ -270,9 +251,10 @@
     <div class="ai-cam-box">
       <label style="color:#1d4ed8;margin-bottom:6px;">🤖 Vision AI อ่านรูปจอมอนิเตอร์ → กรอกสัญญาณชีพออโต้</label>
       <input type="file" id="aiPhotoInput" accept="image/*" capture="environment" onchange="handleAiPhoto(event)" />
-      <div id="aiPhotoStatus" class="gps-note">อัปโหลดรูปจอมอนิเตอร์ ระบบจะอ่านด้วย Vision AI แล้วเติมค่าให้อัตโนมัติ (ตั้งค่า API Key ได้ที่ปุ่มตั้งค่ามุมขวาบน)</div>
+      <div id="aiPhotoStatus" class="gps-note">อัปโหลดรูปจอมอนิเตอร์ ระบบจะอ่านด้วย Vision AI แล้วเติมค่าให้อัตโนมัติ</div>
       <img id="aiPhotoPreview" class="ai-preview-img hidden" alt="ตัวอย่างรูปถ่าย" />
       <div class="btn-row">
+        <button type="button" class="btn-small" onclick="retryVisionOnCurrentPhoto()">🔁 อ่านรูปซ้ำด้วย AI</button>
         <button type="button" class="btn-small" onclick="refreshAiMonitorPreview()">🔄 อัปเดตการ์ด AI จากค่าปัจจุบัน</button>
         <button type="button" class="btn-small" onclick="clearPhotoAndVitals()">🗑️ ล้างรูปและค่าสัญญาณชีพ</button>
       </div>
@@ -289,18 +271,12 @@
     </div>
 
     <div class="field">
-      <label>2. เพศ (กดเลือกด่วน) <span class="imp">(สำคัญ)</span></label>
+      <label>2. เพศ <span class="imp">(สำคัญ)</span></label>
       <input type="hidden" id="gender" value="ไม่ทราบ" />
       <div class="gender-grid">
-        <button type="button" class="gender-btn" id="g-male" onclick="selectGender('ชาย', this)">
-          <span class="gender-sym g-male">♂</span> ชาย
-        </button>
-        <button type="button" class="gender-btn" id="g-female" onclick="selectGender('หญิง', this)">
-          <span class="gender-sym g-female">♀</span> หญิง
-        </button>
-        <button type="button" class="gender-btn active" id="g-unknown" onclick="selectGender('ไม่ทราบ', this)">
-          <span class="gender-sym g-unknown">?</span> ไม่ทราบ
-        </button>
+        <button type="button" class="gender-btn" id="g-male" onclick="selectGender('ชาย', this)"><span class="gender-sym g-male">♂</span> ชาย</button>
+        <button type="button" class="gender-btn" id="g-female" onclick="selectGender('หญิง', this)"><span class="gender-sym g-female">♀</span> หญิง</button>
+        <button type="button" class="gender-btn active" id="g-unknown" onclick="selectGender('ไม่ทราบ', this)"><span class="gender-sym g-unknown">?</span> ไม่ทราบ</button>
       </div>
     </div>
 
@@ -328,19 +304,9 @@
     </div>
 
     <hr style="margin:16px 0;border:0;border-top:1px solid #cbd5e1;" />
-
+    <div class="field"><label>5. อายุ, น้ำหนัก, ส่วนสูง</label><input type="text" id="bodyInfo" placeholder="เช่น 35 ปี, 70 กก., 172 ซม." /></div>
     <div class="field">
-      <label>5. อายุ, น้ำหนัก, ส่วนสูง <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="bodyInfo" placeholder="เช่น 35 ปี, 70 กก., 172 ซม." />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="setFieldVal('bodyInfo','ไม่ทราบอายุ/สัดส่วน')">ไม่ทราบ</button>
-        <button type="button" class="chip-btn" onclick="setFieldVal('bodyInfo','ผู้ใหญ่ ~65 กก.')">ผู้ใหญ่ ~65 กก.</button>
-        <button type="button" class="chip-btn" onclick="setFieldVal('bodyInfo','ผู้สูงอายุ ~55 กก.')">ผู้สูงอายุ ~55 กก.</button>
-      </div>
-    </div>
-
-    <div class="field">
-      <label>6. ระดับความรู้สึกตัว (กดเลือกด่วน) <span class="imp">(สำคัญ)</span></label>
+      <label>6. ระดับความรู้สึกตัว</label>
       <input type="hidden" id="loc" value="Alert" />
       <div class="loc-grid">
         <button type="button" class="loc-btn active" id="loc-Alert" onclick="selectLoc('Alert', this)">A<br><small>รู้สึกตัว</small></button>
@@ -349,91 +315,33 @@
         <button type="button" class="loc-btn" id="loc-Unresponsive" onclick="selectLoc('Unresponsive', this)">U<br><small>ไม่รู้ตัว</small></button>
       </div>
     </div>
-
     <div class="field">
       <label>7. สัญญาณชีพ (BP, HR, RR, SpO2, Temp) <span class="imp">(สำคัญ)</span></label>
       <input type="text" id="vitals" oninput="refreshAiMonitorPreview()" placeholder="เช่น 135/74, HR 69, RR 16, 99%, 37.0°C" />
       <div class="chip-row">
         <button type="button" class="chip-btn" onclick="setFieldVal('vitals','135/74, HR 69, RR 16, 99%, 37.0°C');refreshAiMonitorPreview()">เดโมปกติ</button>
-        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','139/50, HR 76, RR 30, 100%');refreshAiMonitorPreview()">เดโม Philips</button>
+        <button type="button" class="chip-btn" onclick="setFieldVal('vitals','118/59, HR 75, RR 15, 99%');refreshAiMonitorPreview()">เดโม Philips</button>
         <button type="button" class="chip-btn" onclick="setFieldVal('vitals','88/52, HR 128, RR 28, 91%, 36.4°C');refreshAiMonitorPreview()">ช็อก/วิกฤต</button>
       </div>
     </div>
-
+    <div class="field"><label>8. ประวัติแพ้ยา</label><input type="text" id="allergy" /></div>
+    <div class="field"><label>9. ยา/สารเสพติดที่ใช้ประจำ</label><input type="text" id="regularMeds" /></div>
+    <div class="field"><label>10. ประวัติการรักษา</label><input type="text" id="treatmentHistory" /></div>
+    <div class="field"><label>11. อาหารและน้ำมื้อล่าสุด</label><input type="text" id="lastMeal" /></div>
+    <div class="field"><label>12. โรคประจำตัว</label><input type="text" id="disease" /></div>
+    <div class="field"><label>13. อุปกรณ์/ทีมเฉพาะทาง</label><input type="text" id="equipment" /></div>
+    <div class="field"><label>14. ผลการตรวจรูม่านตา</label><input type="text" id="pupils" /></div>
+    <div class="field"><label>15. การรักษาที่ให้ไปแล้ว</label><input type="text" id="treatments" /></div>
+    <div class="field"><label>16. กลไกการบาดเจ็บ</label><input type="text" id="moi" /></div>
     <div class="field">
-      <label>8. ประวัติแพ้ยา <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="allergy" placeholder="เช่น ไม่ทราบ / ปฏิเสธ / แพ้ Penicillin" />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('allergy','ไม่ทราบ',this)">ไม่ทราบ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('allergy','ปฏิเสธ',this)">ปฏิเสธ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('allergy','Penicillin',this)">Penicillin</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('allergy','NSAIDs',this)">NSAIDs</button>
-      </div>
-    </div>
-
-    <div class="field">
-      <label>9. ยา/สารเสพติดที่ใช้ประจำ <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="regularMeds" placeholder="เช่น ยาลดความดัน, อินซูลิน, แอลกอฮอล์, สารเสพติด" />
-      <div class="chip-row">
-        <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','ปฏิเสธ/ไม่ทราบ',this)">ปฏิเสธ/ไม่ทราบ</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','ยาความดัน',this)">ยาความดัน</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','ยาเบาหวาน',this)">ยาเบาหวาน</button>
-        <button type="button" class="chip-btn" onclick="toggleChip('regularMeds','ยาละลายลิ่มเลือด',this)">ยาละลายลิ่มเลือด</button>
-      </div>
-    </div>
-
-    <div class="field">
-      <label>10. ประวัติการรักษาของผู้ป่วย <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="treatmentHistory" placeholder="เช่น เคยผ่าตัดหัวใจ, รักษาต่อเนื่องที่ รพ.เดิม" />
-    </div>
-
-    <div class="field">
-      <label>11. อาหารและน้ำมื้อล่าสุด พร้อมช่วงเวลาที่กิน</label>
-      <input type="text" id="lastMeal" placeholder="เช่น ข้าวต้ม+น้ำเปล่า เมื่อ 18:30 น." />
-    </div>
-
-    <div class="field">
-      <label>12. โรคประจำตัว <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="disease" placeholder="เช่น เบาหวาน, ความดันโลหิตสูง" />
-    </div>
-
-    <div class="field">
-      <label>13. ความต้องการอุปกรณ์หรือทีมเฉพาะทาง <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="equipment" placeholder="เช่น ทีม Stroke, เครื่องช่วยหายใจ" />
-    </div>
-
-    <div class="field">
-      <label>14. ผลการตรวจรูม่านตา (ค่า CV ความเร็วเฉลี่ยในการหดตัว) <span class="imp">(สำคัญ)</span></label>
-      <input type="text" id="pupils" placeholder="เช่น 3 mm RTL • CV 2.4 mm/s" />
-    </div>
-
-    <div class="field">
-      <label>15. การรักษาที่ให้ไปแล้ว</label>
-      <input type="text" id="treatments" placeholder="เช่น ห้ามเลือด, ดามคอ, ให้ออกซิเจน" />
-    </div>
-
-    <div class="field">
-      <label>16. กลไกการบาดเจ็บ (Mechanism of Injury)</label>
-      <input type="text" id="moi" placeholder="เช่น กระเด็นออกจากรถ" />
-    </div>
-    <div class="field">
-      <label>17. เวลาประมาณการถึงโรงพยาบาล (ETA นาที)</label>
+      <label>17. ETA (นาที)</label>
       <input type="number" id="eta" value="5" />
       <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จากถนนจริง</button>
       <div class="gps-note" id="gpsStatus">GPS: รอคำนวณตามโรงพยาบาลที่เลือก</div>
     </div>
-    <div class="field">
-      <label>18. ตำแหน่งหรือสถานะการเดินทางของรถพยาบาล</label>
-      <input type="text" id="travelStatus" value="กำลังเดินทางไปยังโรงพยาบาล" />
-    </div>
-    <div class="field">
-      <label>19. เวลาเก็บข้อมูล (อัตโนมัติ)</label>
-      <input type="text" id="capturedAt" readonly />
-    </div>
-    <div class="field">
-      <label>20. หมายเหตุเพิ่มเติม</label>
-      <textarea id="notes" rows="2" placeholder="รายละเอียดเพิ่มเติม"></textarea>
-    </div>
+    <div class="field"><label>18. สถานะการเดินทาง</label><input type="text" id="travelStatus" value="กำลังเดินทางไปยังโรงพยาบาล" /></div>
+    <div class="field"><label>19. เวลาเก็บข้อมูล</label><input type="text" id="capturedAt" readonly /></div>
+    <div class="field"><label>20. หมายเหตุเพิ่มเติม</label><textarea id="notes" rows="2"></textarea></div>
 
     <button class="btn-primary" onclick="sendCase(false)">ส่งข้อมูลผู้ป่วย (สร้างเคสใหม่)</button>
     <button class="btn-secondary" onclick="sendCase(true)">อัปเดตอาการระหว่างทาง</button>
@@ -452,41 +360,27 @@
       <div id="trackHospital" style="font-size:14px;margin-top:4px;">ปลายทาง: -</div>
       <div id="trackAckBadge" class="track-status">รอโรงพยาบาลรับทราบ</div>
     </div>
-
     <div class="card-box">
       <div class="track-grid">
-        <div class="track-stat">
-          <div style="color:#64748b;font-size:12px;">ระยะทางที่เหลือ</div>
-          <div id="trackDist" style="font-size:18px;font-weight:900;">- km</div>
-        </div>
-        <div class="track-stat">
-          <div style="color:#64748b;font-size:12px;">ETA ปัจจุบัน</div>
-          <div id="trackEta" style="font-size:18px;font-weight:900;">- นาที</div>
-        </div>
-        <div class="track-stat">
-          <div style="color:#64748b;font-size:12px;">อัปเดตล่าสุด</div>
-          <div id="trackUpdated" style="font-size:14px;font-weight:800;margin-top:3px;">-</div>
-        </div>
+        <div class="track-stat"><div style="color:#64748b;font-size:12px;">ระยะทาง</div><div id="trackDist" style="font-size:18px;font-weight:900;">- km</div></div>
+        <div class="track-stat"><div style="color:#64748b;font-size:12px;">ETA</div><div id="trackEta" style="font-size:18px;font-weight:900;">- นาที</div></div>
+        <div class="track-stat"><div style="color:#64748b;font-size:12px;">อัปเดต</div><div id="trackUpdated" style="font-size:14px;font-weight:800;margin-top:3px;">-</div></div>
       </div>
-
       <div id="routeNotice" class="route-warn hidden"></div>
       <div id="responderMap" class="live-map-box"></div>
       <div class="btn-row" style="margin-bottom:10px;">
         <button type="button" class="btn-small" onclick="simulateApproach()">🚐 จำลองรถวิ่งเข้าใกล้ รพ. (+20%)</button>
         <button type="button" class="btn-small" onclick="drawRouteFromCase(true)">🗺️ รีเฟรชเส้นทางถนน</button>
       </div>
-
       <div class="feedback-box" style="margin-top:0;">
-        <strong>📩 คำแนะนำ / ข้อห้าม / สถานะส่งต่อจากโรงพยาบาล</strong>
-        <div id="trackFeedbackList"><div class="feedback-item">กำลังรอข้อความตอบกลับจากโรงพยาบาล...</div></div>
+        <strong>📩 ข้อความตอบกลับจากโรงพยาบาล</strong>
+        <div id="trackFeedbackList"><div class="feedback-item">กำลังรอข้อความตอบกลับ...</div></div>
       </div>
     </div>
-
     <div class="card-box">
-      <h3 style="margin:0 0 10px;">🔄 อัปเดตอาการระหว่างทางจากรถพยาบาล</h3>
-
+      <h3 style="margin:0 0 10px;">🔄 อัปเดตอาการระหว่างทาง</h3>
       <div class="field">
-        <label>ระดับความวิกฤต (Triage)</label>
+        <label>Triage</label>
         <div class="triage-grid">
           <button type="button" class="triage-btn t1" onclick="selectTriage(1, this)">1 แดง</button>
           <button type="button" class="triage-btn t2" onclick="selectTriage(2, this)">2 ส้ม</button>
@@ -495,36 +389,18 @@
           <button type="button" class="triage-btn t5" onclick="selectTriage(5, this)">5 ขาว</button>
         </div>
       </div>
-
+      <div class="field"><label>สัญญาณชีพ</label><input type="text" id="updVitals" /></div>
       <div class="field">
-        <label>สัญญาณชีพ (BP, HR, RR, SpO2, Temp)</label>
-        <input type="text" id="updVitals" placeholder="เช่น 135/74, HR 69, RR 16, 99%, 37.0°C" />
-      </div>
-
-      <div class="field">
-        <label>ระดับความรู้สึกตัว (LOC)</label>
+        <label>LOC</label>
         <select id="updLoc">
-          <option value="Alert">Alert</option>
-          <option value="Verbal">Verbal</option>
-          <option value="Pain">Pain</option>
-          <option value="Unresponsive">Unresponsive</option>
+          <option value="Alert">Alert</option><option value="Verbal">Verbal</option>
+          <option value="Pain">Pain</option><option value="Unresponsive">Unresponsive</option>
         </select>
       </div>
-
-      <div class="field">
-        <label>ETA (นาที)</label>
-        <input type="number" id="updEta" value="5" />
-        <button type="button" class="btn-small" onclick="updateGpsEta(true)">📍 คำนวณ ETA จากถนนจริง</button>
-      </div>
-
-      <div class="field">
-        <label>หมายเหตุอัปเดต</label>
-        <textarea id="updNotes" rows="2" placeholder="อาการเปลี่ยน / ให้ยาเพิ่ม"></textarea>
-      </div>
-
+      <div class="field"><label>ETA (นาที)</label><input type="number" id="updEta" value="5" /></div>
+      <div class="field"><label>หมายเหตุอัปเดต</label><textarea id="updNotes" rows="2"></textarea></div>
       <button class="btn-primary" onclick="sendUpdateFromTracking()">ส่งอัปเดตอาการให้โรงพยาบาล</button>
       <div id="trackAlert" class="alert-box hidden"></div>
-
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
         <button class="btn-small" onclick="editFullForm()">✏️ แก้ไขฟอร์มเต็ม</button>
         <button class="btn-small" onclick="startNewCase()">➕ สร้างเคสใหม่</button>
@@ -533,6 +409,178 @@
   </div>
 
   <script>
+    const GEMINI_KEY_STORAGE = "rescuelink_gemini_api_key";
+    const GEMINI_MODEL_CACHE_KEY = "rescuelink_gemini_working_model";
+    const GEO_CACHE_KEY = "rescuelink_hosp_geo_v1";
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    const RescueLinkVision = {
+      escapeSvg(str) {
+        return String(str || "").replace(/[<>&'"]/g, m => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[m]));
+      },
+      parseVitalsString(vitalsText) {
+        const raw = String(vitalsText || "");
+        const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
+        const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : "-";
+        const withoutBp = bpMatch ? raw.replace(bpMatch[0], " ") : raw;
+        const spo2Match = withoutBp.match(/\b(100|9\d|8\d)\s*%/) || withoutBp.match(/\bSpO2\s*[:=]?\s*(\d{2,3})\b/i);
+        const hrMatch = withoutBp.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i);
+        const rrMatch = withoutBp.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i);
+        const tempMatch = withoutBp.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/);
+        return {
+          bp,
+          hr: hrMatch ? hrMatch[1] : "-",
+          rr: rrMatch ? rrMatch[1] : "-",
+          spo2: spo2Match ? `${spo2Match[1]}%` : "-",
+          temp: tempMatch ? `${tempMatch[1]}°C` : "-"
+        };
+      },
+      buildMonitorCard(vitalsText, triageLevel, patientName) {
+        const v = this.parseVitalsString(vitalsText);
+        const accent = triageLevel === 1 ? "#dc2626" : triageLevel === 2 ? "#ea580c" : triageLevel === 3 ? "#eab308" : "#16a34a";
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440">
+            <rect width="800" height="440" rx="18" fill="#0f172a"/>
+            <rect x="24" y="20" width="752" height="60" rx="10" fill="#1e293b" stroke="${accent}" stroke-width="3"/>
+            <text x="44" y="57" fill="#f8fafc" font-family="sans-serif" font-size="22" font-weight="bold">AI MONITOR SUMMARY — ${this.escapeSvg(patientName || "ผู้ป่วย")}</text>
+            <text x="752" y="57" text-anchor="end" fill="${accent}" font-family="sans-serif" font-size="20" font-weight="bold">TRIAGE ${triageLevel || 4}</text>
+            <rect x="24" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#22c55e" stroke-width="3"/>
+            <text x="40" y="128" fill="#86efac" font-family="sans-serif" font-size="16" font-weight="bold">HR (bpm)</text>
+            <text x="40" y="204" fill="#4ade80" font-family="sans-serif" font-size="68" font-weight="bold">${this.escapeSvg(v.hr)}</text>
+            <rect x="282" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#38bdf8" stroke-width="3"/>
+            <text x="298" y="128" fill="#7dd3fc" font-family="sans-serif" font-size="16" font-weight="bold">SpO2 (%)</text>
+            <text x="298" y="204" fill="#38bdf8" font-family="sans-serif" font-size="68" font-weight="bold">${this.escapeSvg(v.spo2)}</text>
+            <rect x="540" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#facc15" stroke-width="3"/>
+            <text x="556" y="128" fill="#fde047" font-family="sans-serif" font-size="16" font-weight="bold">NIBP (mmHg)</text>
+            <text x="556" y="196" fill="#facc15" font-family="sans-serif" font-size="48" font-weight="bold">${this.escapeSvg(v.bp)}</text>
+            <rect x="24" y="258" width="366" height="116" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <text x="42" y="294" fill="#cbd5e1" font-family="sans-serif" font-size="18" font-weight="bold">RR: ${this.escapeSvg(v.rr)} /min • Temp: ${this.escapeSvg(v.temp)}</text>
+            <text x="42" y="334" fill="#94a3b8" font-family="sans-serif" font-size="15">อ้างอิงจากค่า vitals ล่าสุดของเคสนี้</text>
+            <rect x="410" y="258" width="366" height="116" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <text x="428" y="294" fill="#f8fafc" font-family="sans-serif" font-size="16" font-weight="bold">แถบอ่านค่าสี</text>
+            <rect x="428" y="312" width="104" height="36" rx="6" fill="#16a34a"/><text x="480" y="336" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">ปกติ</text>
+            <rect x="540" y="312" width="104" height="36" rx="6" fill="#eab308"/><text x="592" y="336" text-anchor="middle" fill="#000" font-size="13" font-weight="bold">ติดตาม</text>
+            <rect x="652" y="312" width="104" height="36" rx="6" fill="#dc2626"/><text x="704" y="336" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">วิกฤต</text>
+          </svg>`;
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+      },
+      resizeDataUrl(file, maxWidth = 640, quality = 0.72) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      },
+      parseJsonLoose(rawText) {
+        const clean = String(rawText || "").replace(/```json|```/gi, "").trim();
+        const s = clean.indexOf("{"), e = clean.lastIndexOf("}");
+        if (s === -1 || e === -1) return {};
+        try { return JSON.parse(clean.slice(s, e + 1)); } catch (_) { return {}; }
+      },
+      async discoverModels(apiKey) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+          if (!res.ok) return [];
+          const data = await res.json();
+          const preferred = ["gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash", "gemini-3.5-flash"];
+          return (data?.models || [])
+            .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+            .map(m => String(m.name || "").replace(/^models\//, ""))
+            .filter(n => /gemini/i.test(n) && !/tts|image|audio|computer-use|robotics|embedding|live/i.test(n))
+            .sort((a, b) => {
+              const ia = preferred.indexOf(a), ib = preferred.indexOf(b);
+              if (ia !== -1 && ib !== -1) return ia - ib;
+              if (ia !== -1) return -1;
+              if (ib !== -1) return 1;
+              return a.localeCompare(b);
+            })
+            .slice(0, 6);
+        } catch (_) { return []; }
+      },
+      async extractVitals(dataUrl) {
+        const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+        if (!apiKey) return { ok: false, reason: "no_key" };
+
+        const base64Data = dataUrl.split(",")[1];
+        const mimeType = dataUrl.split(";")[0].split(":")[1] || "image/jpeg";
+        const prompt = `Read the patient monitor screen in this image. Return ONLY a JSON object with keys: "bp" (string like "135/74" or null), "hr" (number or null), "rr" (number or null), "spo2" (number 0-100 or null), "temp" (number like 37.0 or null). Do not invent values.`;
+
+        const cached = localStorage.getItem(GEMINI_MODEL_CACHE_KEY);
+        const candidates = Array.from(new Set([cached, "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean)));
+        let lastErr = "HTTP 404";
+
+        const callModel = async (model) => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 15000);
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
+                generationConfig: { temperature: 0, response_mime_type: "application/json" }
+              })
+            });
+            clearTimeout(timer);
+            if (!res.ok) {
+              if (res.status === 404 && localStorage.getItem(GEMINI_MODEL_CACHE_KEY) === model) {
+                localStorage.removeItem(GEMINI_MODEL_CACHE_KEY);
+              }
+              return { ok: false, status: res.status, reason: `${model}: HTTP ${res.status}` };
+            }
+            const json = await res.json();
+            const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+            const parsed = this.parseJsonLoose(text);
+            const cleanNum = v => (v === null || v === undefined || v === "" ? null : String(v).replace(/[^\d.]/g, "") || null);
+            const bp = parsed.bp ? String(parsed.bp).replace(/\s+/g, "") : null;
+            const hr = cleanNum(parsed.hr), rr = cleanNum(parsed.rr), spo2 = cleanNum(parsed.spo2), temp = cleanNum(parsed.temp);
+            const parts = [bp, hr ? `HR ${hr}` : null, rr ? `RR ${rr}` : null, spo2 ? `${spo2}%` : null, temp ? `${temp}°C` : null].filter(Boolean);
+            if (!parts.length) return { ok: false, status: 200, reason: "empty" };
+            localStorage.setItem(GEMINI_MODEL_CACHE_KEY, model);
+            return { ok: true, vitals: parts.join(", "), model };
+          } catch (e) {
+            clearTimeout(timer);
+            return { ok: false, status: 0, reason: e.name === "AbortError" ? `${model}: ช้าเกิน 15 วิ` : e.message };
+          }
+        };
+
+        for (const model of candidates) {
+          let r = await callModel(model);
+          if (r.ok) return r;
+          lastErr = r.reason;
+          if (r.status === 503 || r.status === 429) {
+            await sleep(700);
+            r = await callModel(model);
+            if (r.ok) return r;
+            lastErr = r.reason;
+          }
+        }
+
+        const discovered = await this.discoverModels(apiKey);
+        for (const model of discovered) {
+          if (candidates.includes(model)) continue;
+          const r = await callModel(model);
+          if (r.ok) return r;
+          lastErr = r.reason;
+        }
+        return { ok: false, reason: lastErr };
+      }
+    };
+
     const hospitals = [
       { id: "h1", name: "โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย", type: "รัฐ", dist: 1.7 },
       { id: "h2", name: "โรงพยาบาลตำรวจ", type: "รัฐ", dist: 2.0 },
@@ -546,7 +594,6 @@
       { id: "p4", name: "โรงพยาบาลกรุงเทพ", type: "เอกชน", dist: 5.5 },
       { id: "p16", name: "โรงพยาบาลสมิติเวช ศรีนครินทร์", type: "เอกชน", dist: 12.1 }
     ];
-
     const hospitalCoords = {
       h1: { lat: 13.7324, lng: 100.5356 }, h2: { lat: 13.7438, lng: 100.5382 },
       h3: { lat: 13.7655, lng: 100.5269 }, h4: { lat: 13.7647, lng: 100.5359 },
@@ -556,304 +603,83 @@
       p16: { lat: 13.748699, lng: 100.638342 }
     };
 
-    const GEO_CACHE_KEY = "rescuelink_hosp_geo_v1";
-    const GEMINI_KEY_STORAGE = "rescuelink_gemini_api_key";
-    const GEMINI_MODEL_CACHE_KEY = "rescuelink_gemini_working_model";
-    let geoSyncStarted = false;
-    let selectedHosp = null, selectedTriage = null, netMode = 0;
+    let geoSyncStarted = false, selectedHosp = null, selectedTriage = null, netMode = 0;
     let activeCaseId = null, activeCaseCode = null, prevView = "viewHospital";
     let currentOrigin = null, currentAcc = 0, watchId = null, radiusKm = 5;
     let etaManualLock = false, lastOsrmAt = 0;
     let liveMap = null, ambMarker = null, hospMarker = null, routeLayer = null, lastRouteKey = "";
     let capturedPhotoUrl = "", capturedPhotoKey = "", aiMonitorImageUrl = "", aiSummaryText = "";
 
-    function escapeSvg(str) {
-      return String(str).replace(/[<>&'"]/g, m => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", "'":"&apos;", '"':"&quot;" }[m]));
-    }
-
     function saveGeminiKey() {
       const k = document.getElementById("geminiKeyInput").value.trim();
       localStorage.setItem(GEMINI_KEY_STORAGE, k);
       localStorage.removeItem(GEMINI_MODEL_CACHE_KEY);
-      document.getElementById("keyStatus").textContent = k ? "✅ บันทึก API Key แล้ว" : "ลบ API Key แล้ว";
+      document.getElementById("keyStatus").textContent = k ? "✅ บันทึก API Key และล้างแคชโมเดลแล้ว" : "ลบ API Key แล้ว";
     }
-
-    function parseVitalsString(vitalsText) {
-      const raw = String(vitalsText || "");
-      const bpMatch = raw.match(/\b(\d{2,3}\s*\/\s*\d{2,3})\b/);
-      const bp = bpMatch ? bpMatch[1].replace(/\s+/g, "") : "-";
-      const withoutBp = bpMatch ? raw.replace(bpMatch[0], " ") : raw;
-      const spo2Match =
-        withoutBp.match(/\b(100|9\d|8\d)\s*%/) ||
-        withoutBp.match(/\bSpO2\s*[:=]?\s*(\d{2,3})\b/i);
-      const hrMatch = withoutBp.match(/\bHR\s*[:=]?\s*(\d{2,3})\b/i);
-      const rrMatch = withoutBp.match(/\bRR\s*[:=]?\s*(\d{1,2})\b/i);
-      const tempMatch = withoutBp.match(/\b(3[4-9]\.\d|4[0-2]\.\d)\b/);
-      return {
-        bp,
-        hr: hrMatch ? hrMatch[1] : "-",
-        rr: rrMatch ? rrMatch[1] : "-",
-        spo2: spo2Match ? `${spo2Match[1]}%` : "-",
-        temp: tempMatch ? `${tempMatch[1]}°C` : "-"
-      };
+    function resetAiCache() {
+      localStorage.removeItem(GEMINI_MODEL_CACHE_KEY);
+      document.getElementById("keyStatus").textContent = "🧹 ล้างแคชโมเดล AI แล้ว";
     }
-
-    function buildAiMonitorImageDataUrl(vitalsText, triageLevel, patientName) {
-      const v = parseVitalsString(vitalsText);
-      const accent =
-        triageLevel === 1 ? "#dc2626" :
-        triageLevel === 2 ? "#ea580c" :
-        triageLevel === 3 ? "#eab308" : "#16a34a";
-
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440">
-          <rect width="800" height="440" rx="18" fill="#0f172a"/>
-          <rect x="24" y="20" width="752" height="60" rx="10" fill="#1e293b" stroke="${accent}" stroke-width="3"/>
-          <text x="44" y="57" fill="#f8fafc" font-family="sans-serif" font-size="22" font-weight="bold">AI MONITOR SUMMARY — ${escapeSvg(patientName || "ผู้ป่วย")}</text>
-          <text x="752" y="57" text-anchor="end" fill="${accent}" font-family="sans-serif" font-size="20" font-weight="bold">TRIAGE ${triageLevel || 4}</text>
-          <rect x="24" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#22c55e" stroke-width="3"/>
-          <text x="40" y="128" fill="#86efac" font-family="sans-serif" font-size="16" font-weight="bold">HR (bpm)</text>
-          <text x="40" y="204" fill="#4ade80" font-family="sans-serif" font-size="68" font-weight="bold">${escapeSvg(v.hr)}</text>
-          <rect x="282" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#38bdf8" stroke-width="3"/>
-          <text x="298" y="128" fill="#7dd3fc" font-family="sans-serif" font-size="16" font-weight="bold">SpO2 (%)</text>
-          <text x="298" y="204" fill="#38bdf8" font-family="sans-serif" font-size="68" font-weight="bold">${escapeSvg(v.spo2)}</text>
-          <rect x="540" y="98" width="236" height="142" rx="12" fill="#020617" stroke="#facc15" stroke-width="3"/>
-          <text x="556" y="128" fill="#fde047" font-family="sans-serif" font-size="16" font-weight="bold">NIBP (mmHg)</text>
-          <text x="556" y="196" fill="#facc15" font-family="sans-serif" font-size="48" font-weight="bold">${escapeSvg(v.bp)}</text>
-          <rect x="24" y="258" width="366" height="116" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
-          <text x="42" y="294" fill="#cbd5e1" font-family="sans-serif" font-size="18" font-weight="bold">RR: ${escapeSvg(v.rr)} /min   •   Temp: ${escapeSvg(v.temp)}</text>
-          <text x="42" y="334" fill="#94a3b8" font-family="sans-serif" font-size="15">อ้างอิงจากค่า vitals ล่าสุดของเคสนี้</text>
-          <rect x="410" y="258" width="366" height="116" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
-          <text x="428" y="294" fill="#f8fafc" font-family="sans-serif" font-size="16" font-weight="bold">แถบอ่านค่าสี (คู่มือมอนิเตอร์)</text>
-          <rect x="428" y="312" width="104" height="36" rx="6" fill="#16a34a"/><text x="480" y="336" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">ปกติ</text>
-          <rect x="540" y="312" width="104" height="36" rx="6" fill="#eab308"/><text x="592" y="336" text-anchor="middle" fill="#000" font-size="13" font-weight="bold">ติดตาม</text>
-          <rect x="652" y="312" width="104" height="36" rx="6" fill="#dc2626"/><text x="704" y="336" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">วิกฤต</text>
-          <text x="24" y="412" fill="#94a3b8" font-family="sans-serif" font-size="14">สร้างโดย AI จากค่าฟอร์มล่าสุด — ตรวจซ้ำกับภาพจริงทุกครั้ง</text>
-        </svg>`;
-      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
-
     function refreshAiMonitorPreview() {
       const vitalsVal = document.getElementById("vitals").value.trim();
       const preview = document.getElementById("aiMonitorPreview");
-      if (!capturedPhotoUrl && !vitalsVal) {
-        aiMonitorImageUrl = "";
-        preview.classList.add("hidden");
-        return;
-      }
-      aiMonitorImageUrl = buildAiMonitorImageDataUrl(
-        vitalsVal,
-        Number(selectedTriage || 4),
-        document.getElementById("patientName").value.trim()
-      );
+      if (!capturedPhotoUrl && !vitalsVal) { aiMonitorImageUrl = ""; preview.classList.add("hidden"); return; }
+      aiMonitorImageUrl = RescueLinkVision.buildMonitorCard(vitalsVal, Number(selectedTriage || 4), document.getElementById("patientName").value.trim());
       preview.src = aiMonitorImageUrl;
       preview.classList.remove("hidden");
     }
-
     function clearPhotoAndVitals() {
-      capturedPhotoUrl = "";
-      capturedPhotoKey = "";
-      aiMonitorImageUrl = "";
-      aiSummaryText = "";
+      capturedPhotoUrl = ""; capturedPhotoKey = ""; aiMonitorImageUrl = ""; aiSummaryText = "";
       document.getElementById("aiPhotoInput").value = "";
       document.getElementById("aiPhotoPreview").classList.add("hidden");
       document.getElementById("aiMonitorPreview").classList.add("hidden");
       document.getElementById("vitals").value = "";
       document.getElementById("aiPhotoStatus").textContent = "ล้างรูปและค่าสัญญาณชีพแล้ว";
     }
-
-    const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-    function parseJsonLoose(rawText) {
-      const clean = String(rawText || "").replace(/```json|```/gi, "").trim();
-      const start = clean.indexOf("{");
-      const end = clean.lastIndexOf("}");
-      if (start === -1 || end === -1) return {};
-      return JSON.parse(clean.slice(start, end + 1));
-    }
-
-    async function discoverModels(apiKey) {
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-        if (!res.ok) return [];
-        const data = await res.json();
-        const names = (data?.models || [])
-          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
-          .map(m => String(m.name || "").replace(/^models\//, ""))
-          .filter(n => /gemini/i.test(n) && !/tts|image|audio|computer-use|robotics|embedding/i.test(n));
-        const preferred = ["gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash", "gemini-3.5-flash"];
-        names.sort((a, b) => {
-          const ia = preferred.indexOf(a);
-          const ib = preferred.indexOf(b);
-          if (ia !== -1 && ib !== -1) return ia - ib;
-          if (ia !== -1) return -1;
-          if (ib !== -1) return 1;
-          return a.localeCompare(b);
-        });
-        return names.slice(0, 6);
-      } catch (_) {
-        return [];
+    async function runVisionOnCapturedPhoto() {
+      if (!capturedPhotoUrl) return;
+      const status = document.getElementById("aiPhotoStatus");
+      const vitalsEl = document.getElementById("vitals");
+      status.textContent = "⏳ กำลังให้ Vision AI อ่านค่าจากจอมอนิเตอร์...";
+      const result = await RescueLinkVision.extractVitals(capturedPhotoUrl);
+      if (result.ok) {
+        vitalsEl.value = result.vitals;
+        aiSummaryText = `Vision AI (${result.model}): ${result.vitals}`;
+        status.textContent = `✅ อ่านค่าสำเร็จ (${result.model}): ${result.vitals}`;
+      } else if (result.reason === "no_key") {
+        status.textContent = "⚠️ ยังไม่ได้ใส่ Gemini API Key — กรอกในช่องด้านล่างหรือกดปุ่มเดโมได้เลย";
+      } else {
+        status.textContent = `⚠️ Vision AI อ่านไม่สำเร็จ (${result.reason}) — กรอกในช่องด้านล่างหรือกดปุ่มเดโมได้เลย`;
       }
+      refreshAiMonitorPreview();
     }
-
-    async function extractVitalsWithVisionAI(dataUrl) {
-      const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
-      if (!apiKey) return { ok: false, reason: "no_key" };
-
-      const base64Data = dataUrl.split(",")[1];
-      const mimeType = dataUrl.split(";")[0].split(":")[1] || "image/jpeg";
-
-      const prompt = `Read the patient monitor screen in this image. Return ONLY a JSON object with keys: "bp" (string like "135/74" or null), "hr" (number or null), "rr" (number or null), "spo2" (number 0-100 or null), "temp" (number like 37.0 or null). Do not invent values that are not visible.`;
-
-      const cached = localStorage.getItem(GEMINI_MODEL_CACHE_KEY);
-      const baseList = ["gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"];
-      const modelCandidates = Array.from(new Set([cached, ...baseList].filter(Boolean)));
-      let lastErr = "HTTP 404";
-      let all404 = true;
-
-      const tryModel = async (model, timeoutMs) => {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: mimeType, data: base64Data } }
-                ]
-              }],
-              generationConfig: { temperature: 0, response_mime_type: "application/json" }
-            })
-          });
-          clearTimeout(timer);
-          if (!res.ok) {
-            if (res.status !== 404) all404 = false;
-            return { ok: false, status: res.status, reason: `${model}: HTTP ${res.status}` };
-          }
-          all404 = false;
-          const json = await res.json();
-          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-          const parsed = parseJsonLoose(text);
-          const cleanNum = v => (v === null || v === undefined || v === "" ? null : String(v).replace(/[^\d.]/g, "") || null);
-          const bp = parsed.bp ? String(parsed.bp).replace(/\s+/g, "") : null;
-          const hr = cleanNum(parsed.hr);
-          const rr = cleanNum(parsed.rr);
-          const spo2 = cleanNum(parsed.spo2);
-          const temp = cleanNum(parsed.temp);
-          const parts = [
-            bp,
-            hr ? `HR ${hr}` : null,
-            rr ? `RR ${rr}` : null,
-            spo2 ? `${spo2}%` : null,
-            temp ? `${temp}°C` : null
-          ].filter(Boolean);
-          if (!parts.length) return { ok: false, status: 200, reason: "empty" };
-          localStorage.setItem(GEMINI_MODEL_CACHE_KEY, model);
-          return { ok: true, vitals: parts.join(", "), model };
-        } catch (e) {
-          clearTimeout(timer);
-          all404 = false;
-          return { ok: false, status: 0, reason: e.name === "AbortError" ? `${model}: ช้าเกิน ${Math.round(timeoutMs / 1000)} วิ` : e.message };
-        }
-      };
-
-      for (const model of modelCandidates) {
-        let r = await tryModel(model, 15000);
-        if (r.ok) return r;
-        lastErr = r.reason;
-        if (r.status === 503 || r.status === 429) {
-          await sleep(800);
-          r = await tryModel(model, 15000);
-          if (r.ok) return r;
-          lastErr = r.reason;
-        }
-      }
-
-      if (all404) {
-        const discovered = await discoverModels(apiKey);
-        for (const model of discovered) {
-          if (modelCandidates.includes(model)) continue;
-          const r = await tryModel(model, 15000);
-          if (r.ok) return r;
-          lastErr = r.reason;
-        }
-      }
-
-      return { ok: false, reason: lastErr };
+    async function retryVisionOnCurrentPhoto() {
+      localStorage.removeItem(GEMINI_MODEL_CACHE_KEY);
+      await runVisionOnCapturedPhoto();
     }
-
-    function handleAiPhoto(ev) {
+    async function handleAiPhoto(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
-
-      capturedPhotoUrl = "";
       capturedPhotoKey = `${file.name}:${file.size}:${file.lastModified}`;
-      aiMonitorImageUrl = "";
-      aiSummaryText = "";
-      const vitalsEl = document.getElementById("vitals");
-      vitalsEl.value = "";
+      aiMonitorImageUrl = ""; aiSummaryText = "";
+      document.getElementById("vitals").value = "";
       document.getElementById("aiMonitorPreview").classList.add("hidden");
-
-      const status = document.getElementById("aiPhotoStatus");
+      capturedPhotoUrl = await RescueLinkVision.resizeDataUrl(file, 640, 0.72);
       const preview = document.getElementById("aiPhotoPreview");
-      status.textContent = "⏳ ล้างค่าเดิมแล้ว กำลังให้ Vision AI อ่านค่าจากจอมอนิเตอร์...";
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = async () => {
-          const canvas = document.createElement("canvas");
-          const scale = Math.min(1, 640 / img.width);
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-
-          capturedPhotoUrl = canvas.toDataURL("image/jpeg", 0.7);
-          preview.src = capturedPhotoUrl;
-          preview.classList.remove("hidden");
-
-          const result = await extractVitalsWithVisionAI(capturedPhotoUrl);
-          if (result.ok) {
-            vitalsEl.value = result.vitals;
-            aiSummaryText = `Vision AI (${result.model || "Gemini"}) อ่านค่า: ${result.vitals}`;
-            status.textContent = `✅ อ่านค่าสำเร็จ (${result.model || "Gemini"}): ${result.vitals}`;
-          } else if (result.reason === "no_key") {
-            status.textContent = "⚠️ ยังไม่ได้ใส่ Gemini API Key (กดปุ่มตั้งค่ามุมขวาบน) — หรือกดปุ่มกรอกด่วนด้านล่างได้เลย";
-          } else {
-            status.textContent = `⚠️ Vision AI อ่านไม่สำเร็จ (${result.reason}) — กรุณากรอกค่าในช่องด้านล่าง`;
-            vitalsEl.focus();
-          }
-          refreshAiMonitorPreview();
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+      preview.src = capturedPhotoUrl;
+      preview.classList.remove("hidden");
+      await runVisionOnCapturedPhoto();
     }
 
-    function makeEmojiIcon(emoji) {
-      return L.divIcon({ className: "", html: `<div class="emoji-pin">${emoji}</div>`, iconSize: [36, 36], iconAnchor: [18, 18] });
-    }
-    function selectGender(val, btn) {
-      document.getElementById("gender").value = val;
-      document.querySelectorAll(".gender-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-    }
-    function selectLoc(val, btn) {
-      document.getElementById("loc").value = val;
-      document.querySelectorAll(".loc-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-    }
+    function makeEmojiIcon(emoji) { return L.divIcon({ className: "", html: `<div class="emoji-pin">${emoji}</div>`, iconSize: [36, 36], iconAnchor: [18, 18] }); }
+    function selectGender(val, btn) { document.getElementById("gender").value = val; document.querySelectorAll(".gender-btn").forEach(b => b.classList.remove("active")); if (btn) btn.classList.add("active"); }
+    function selectLoc(val, btn) { document.getElementById("loc").value = val; document.querySelectorAll(".loc-btn").forEach(b => b.classList.remove("active")); if (btn) btn.classList.add("active"); }
     function setFieldVal(id, val) { document.getElementById(id).value = val; }
     function toggleChip(fieldId, text, btn) {
       const el = document.getElementById(fieldId);
       const parts = el.value.split(",").map(s => s.trim()).filter(Boolean);
-      const idx = parts.indexOf(text);
-      if (idx >= 0) { parts.splice(idx, 1); btn.classList.remove("active"); }
-      else { parts.push(text); btn.classList.add("active"); }
+      const i = parts.indexOf(text);
+      if (i >= 0) { parts.splice(i, 1); btn.classList.remove("active"); } else { parts.push(text); btn.classList.add("active"); }
       el.value = parts.join(", ");
     }
     function haversineKm(a, b) {
@@ -871,54 +697,18 @@
     async function syncHospitalCoordsFromOsm() {
       if (geoSyncStarted || netMode !== 0) return;
       geoSyncStarted = true;
-      const cache = getGeoCache();
-      for (const h of hospitals) {
-        if (cache[h.id] && Date.now() - (cache[h.id].ts || 0) < 7 * 86400000) continue;
-        try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(h.name + " Bangkok")}`);
-          if (!res.ok) continue;
-          const row = (await res.json())?.[0];
-          if (row) {
-            const candidate = { lat: Number(row.lat), lng: Number(row.lon) };
-            if (haversineKm(hospitalCoords[h.id], candidate) <= 5) {
-              cache[h.id] = { ...candidate, ts: Date.now() };
-              localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache));
-            }
-          }
-        } catch (_) {}
-        await new Promise(r => setTimeout(r, 1100));
-      }
     }
-    function getTrafficMultiplier() {
-      const h = new Date().getHours();
-      if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return 1.75;
-      if (h >= 10 && h <= 16) return 1.35;
-      return 1.15;
-    }
-    function bindEtaManualLock() {
-      ["eta", "updEta"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener("input", () => { etaManualLock = true; });
-      });
-    }
-    function setRadiusFilter(r) {
-      radiusKm = r;
-      document.getElementById("rad5").classList.toggle("active", r === 5);
-      document.getElementById("rad10").classList.toggle("active", r === 10);
-      document.getElementById("radAll").classList.toggle("active", r >= 999);
-      renderHospitals();
-    }
+    function getTrafficMultiplier() { const h = new Date().getHours(); return (h >= 7 && h <= 9) || (h >= 17 && h <= 19) ? 1.75 : (h >= 10 && h <= 16 ? 1.35 : 1.15); }
+    function bindEtaManualLock() { ["eta", "updEta"].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener("input", () => { etaManualLock = true; }); }); }
+    function setRadiusFilter(r) { radiusKm = r; ["rad5", "rad10", "radAll"].forEach(id => document.getElementById(id).classList.remove("active")); document.getElementById(r === 5 ? "rad5" : r === 10 ? "rad10" : "radAll").classList.add("active"); renderHospitals(); }
     function getCapacityMap() { return JSON.parse(localStorage.getItem("rescuelink_hospital_capacity") || "{}"); }
     async function queryOsrmRoute(origin, dest, geometries = false) {
       const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?${geometries ? "overview=full&geometries=geojson" : "overview=false"}`;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
+      const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 5000);
       try {
-        const res = await fetch(url, { signal: controller.signal });
-        clearTimeout(timer);
+        const res = await fetch(url, { signal: controller.signal }); clearTimeout(timer);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const route = data?.routes?.[0];
+        const data = await res.json(); const route = data?.routes?.[0];
         if (!route || typeof route.distance !== "number") throw new Error("No route");
         return { ok: true, km: Number(Math.max(0.1, route.distance / 1000).toFixed(1)), durationMin: route.duration / 60, coords: geometries && route.geometry?.coordinates?.length ? route.geometry.coordinates.map(([lng, lat]) => [lat, lng]) : null };
       } catch (err) { clearTimeout(timer); return { ok: false, error: err?.message || "OSRM error" }; }
@@ -929,84 +719,53 @@
       const target = cases.find(c => c.id === activeCaseId);
       if (!target || !target.dest) return;
       const straightKm = Math.max(0.1, haversineKm(origin, target.dest));
-      const etaMin = etaManualLock ? Number(document.getElementById("updEta")?.value || target.eta || 5) : Math.max(1, Math.round((straightKm * 1.45 / 28) * 60 * (getTrafficMultiplier() / 1.35)));
       target.origin = { lat: origin.lat, lng: origin.lng };
       if (!target.isRoadRoute) target.distanceKm = Number((straightKm * 1.45).toFixed(1));
-      target.eta = etaMin; target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
+      target.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
       localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
     }
     function startLiveGpsWatch() {
       if (!navigator.geolocation || watchId !== null) return;
-      watchId = navigator.geolocation.watchPosition(
-        pos => {
-          currentOrigin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          currentAcc = Math.round(pos.coords.accuracy || 0);
-          const banner = document.getElementById("liveGpsBanner");
-          if (banner) banner.textContent = `📍 GPS สด ${currentOrigin.lat.toFixed(4)}, ${currentOrigin.lng.toFixed(4)} (±${currentAcc}m)`;
-          pushLiveTrackingToCase(currentOrigin);
-          if (!document.getElementById("viewHospital").classList.contains("hidden")) renderHospitals();
-          if (!document.getElementById("viewTracking").classList.contains("hidden")) renderTrackingView();
-          if (selectedHosp && (Date.now() - lastOsrmAt > 15000)) updateGpsEta(false);
-        },
-        () => { const banner = document.getElementById("liveGpsBanner"); if (banner) banner.textContent = "📍 ดึง GPS ไม่ได้ (ใช้ระยะทางอ้างอิง)"; },
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-      );
+      watchId = navigator.geolocation.watchPosition(pos => {
+        currentOrigin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        currentAcc = Math.round(pos.coords.accuracy || 0);
+        const banner = document.getElementById("liveGpsBanner");
+        if (banner) banner.textContent = `📍 GPS สด ${currentOrigin.lat.toFixed(4)}, ${currentOrigin.lng.toFixed(4)} (±${currentAcc}m)`;
+        pushLiveTrackingToCase(currentOrigin);
+        if (!document.getElementById("viewHospital").classList.contains("hidden")) renderHospitals();
+        if (!document.getElementById("viewTracking").classList.contains("hidden")) renderTrackingView();
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
     }
     async function updateGpsEta(manual = false) {
-      const gpsNote = document.getElementById("gpsStatus");
-      if (!selectedHosp) return;
+      if (!selectedHosp || !currentOrigin) return;
       if (manual) etaManualLock = false;
-      if (!currentOrigin) return;
-      lastOsrmAt = Date.now();
       const origin = currentOrigin, dest = getHospitalCoord(selectedHosp.id), mult = getTrafficMultiplier();
       let km = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
       let etaMin = Math.max(1, Math.round((km / 28) * 60 * (mult / 1.35)));
-      let source = "สำรอง";
-      if (netMode === 0) {
-        const r = await queryOsrmRoute(origin, dest, false);
-        if (r.ok) { km = r.km; etaMin = Math.max(1, Math.round(r.durationMin * mult)); source = `OSRM ×${mult}`; }
-      }
-      if (!etaManualLock) {
-        document.getElementById("eta").value = etaMin;
-        const updEta = document.getElementById("updEta");
-        if (updEta) updEta.value = etaMin;
-      }
-      document.getElementById("travelStatus").value = `ห่างอีก ${km.toFixed(1)} km • ถึงใน ~${etaMin} นาที (${source})`;
-      if (gpsNote) gpsNote.textContent = `GPS: ${km.toFixed(1)} km → ${etaMin} นาที (${source})`;
+      if (netMode === 0) { const r = await queryOsrmRoute(origin, dest, false); if (r.ok) { km = r.km; etaMin = Math.max(1, Math.round(r.durationMin * mult)); } }
+      if (!etaManualLock) { document.getElementById("eta").value = etaMin; const u = document.getElementById("updEta"); if (u) u.value = etaMin; }
+      document.getElementById("gpsStatus").textContent = `GPS: ${km.toFixed(1)} km → ${etaMin} นาที`;
     }
     async function drawRouteFromCase(forceOsrm = false) {
       if (!window.L || !activeCaseId) return;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
       const c = cases.find(x => x.id === activeCaseId);
       if (!c || !c.origin || !c.dest) return;
-      const origin = c.origin, dest = c.dest, notice = document.getElementById("routeNotice");
+      const origin = c.origin, dest = c.dest;
       if (!liveMap) {
         liveMap = L.map("responderMap").setView([origin.lat, origin.lng], 14);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(liveMap);
-        ambMarker = L.marker([origin.lat, origin.lng], { icon: makeEmojiIcon("🚐") }).addTo(liveMap).bindPopup("🚐 รถตู้กู้ภัย");
-        hospMarker = L.marker([dest.lat, dest.lng], { icon: makeEmojiIcon("🏥") }).addTo(liveMap).bindPopup(`🏥 ${c.hospital || "โรงพยาบาล"}`);
+        ambMarker = L.marker([origin.lat, origin.lng], { icon: makeEmojiIcon("🚐") }).addTo(liveMap);
+        hospMarker = L.marker([dest.lat, dest.lng], { icon: makeEmojiIcon("🏥") }).addTo(liveMap);
       }
       ambMarker.setLatLng([origin.lat, origin.lng]); hospMarker.setLatLng([dest.lat, dest.lng]);
-      const key = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${dest.lat.toFixed(4)},${dest.lng.toFixed(4)}`;
       let coords = [[origin.lat, origin.lng], [dest.lat, dest.lng]], isRoad = !!c.isRoadRoute;
-      if (netMode === 0 && (forceOsrm || !c.isRoadRoute || key !== lastRouteKey)) {
+      if (netMode === 0 && (forceOsrm || !c.isRoadRoute)) {
         const r = await queryOsrmRoute(origin, dest, true);
-        if (r.ok && r.coords) {
-          coords = r.coords; lastRouteKey = key; isRoad = true;
-          const realEta = Math.max(1, Math.round(r.durationMin * getTrafficMultiplier()));
-          c.distanceKm = r.km; c.isRoadRoute = true;
-          if (!etaManualLock) c.eta = realEta;
-          c.gpsUpdatedAt = new Date().toLocaleTimeString("th-TH");
-          c.travelStatus = `ห่างอีก ${r.km} km • ถึงใน ~${c.eta} นาที (OSRM)`;
-          localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
-          document.getElementById("trackDist").textContent = `${r.km} km`;
-          document.getElementById("trackEta").textContent = `${c.eta} นาที`;
-          document.getElementById("trackUpdated").textContent = c.gpsUpdatedAt;
-          if (notice) notice.classList.add("hidden");
-        } else if (notice) { notice.classList.remove("hidden"); notice.textContent = `⚠️ ดึงเส้นทางถนน OSRM ไม่สำเร็จ (${r.error})`; }
-      } else if (c.isRoadRoute && routeLayer) { isRoad = true; coords = routeLayer.getLatLngs(); }
-      if (routeLayer) { routeLayer.setLatLngs(coords); routeLayer.setStyle({ color: isRoad ? "#dc2626" : "#64748b", dashArray: isRoad ? null : "6, 8" }); }
-      else routeLayer = L.polyline(coords, { color: isRoad ? "#dc2626" : "#64748b", weight: 5, dashArray: isRoad ? null : "6, 8" }).addTo(liveMap);
+        if (r.ok && r.coords) { coords = r.coords; isRoad = true; c.distanceKm = r.km; c.isRoadRoute = true; localStorage.setItem("rescuelink_cases", JSON.stringify(cases)); }
+      }
+      if (routeLayer) { routeLayer.setLatLngs(coords); routeLayer.setStyle({ color: isRoad ? "#dc2626" : "#64748b" }); }
+      else routeLayer = L.polyline(coords, { color: isRoad ? "#dc2626" : "#64748b", weight: 5 }).addTo(liveMap);
       liveMap.fitBounds([[origin.lat, origin.lng], [dest.lat, dest.lng]], { padding: [28, 28] });
       setTimeout(() => liveMap && liveMap.invalidateSize(), 120);
     }
@@ -1015,34 +774,18 @@
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
       const c = cases.find(x => x.id === activeCaseId);
       if (!c || !c.dest) return;
-      const base = c.origin || currentOrigin || { lat: c.dest.lat + 0.03, lng: c.dest.lng + 0.03 };
+      const base = c.origin || { lat: c.dest.lat + 0.03, lng: c.dest.lng + 0.03 };
       c.origin = { lat: base.lat + (c.dest.lat - base.lat) * 0.25, lng: base.lng + (c.dest.lng - base.lng) * 0.25 };
-      c.isRoadRoute = false; etaManualLock = false;
-      localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
+      c.isRoadRoute = false; localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
       renderTrackingView(); drawRouteFromCase(true);
     }
-    function nextCaseCode() {
-      const seq = Number(localStorage.getItem("rescuelink_case_seq") || "0") + 1;
-      localStorage.setItem("rescuelink_case_seq", String(seq));
-      return `#${seq}`;
-    }
-    function updateCaseChip() {
-      const el = document.getElementById("activeCaseChip");
-      const nextNum = Number(localStorage.getItem("rescuelink_case_seq") || "0") + 1;
-      el.textContent = activeCaseCode ? `หมายเลขเคส: ${activeCaseCode}` : `หมายเลขเคส: ถัดไปคือ #${nextNum}`;
-    }
+    function nextCaseCode() { const seq = Number(localStorage.getItem("rescuelink_case_seq") || "0") + 1; localStorage.setItem("rescuelink_case_seq", String(seq)); return `#${seq}`; }
+    function updateCaseChip() { const el = document.getElementById("activeCaseChip"); const nextNum = Number(localStorage.getItem("rescuelink_case_seq") || "0") + 1; el.textContent = activeCaseCode ? `หมายเลขเคส: ${activeCaseCode}` : `หมายเลขเคส: ถัดไปคือ #${nextNum}`; }
     function setUnknownName(sex) {
-      if (sex === "male") {
-        const n = Number(localStorage.getItem("rescuelink_unknown_male_seq") || "0") + 1;
-        localStorage.setItem("rescuelink_unknown_male_seq", String(n));
-        document.getElementById("patientName").value = `ชายไม่ทราบชื่อ #${String(n).padStart(2, "0")}`;
-        selectGender("ชาย", document.getElementById("g-male"));
-      } else {
-        const n = Number(localStorage.getItem("rescuelink_unknown_female_seq") || "0") + 1;
-        localStorage.setItem("rescuelink_unknown_female_seq", String(n));
-        document.getElementById("patientName").value = `หญิงไม่ทราบชื่อ #${String(n).padStart(2, "0")}`;
-        selectGender("หญิง", document.getElementById("g-female"));
-      }
+      const key = sex === "male" ? "rescuelink_unknown_male_seq" : "rescuelink_unknown_female_seq";
+      const n = Number(localStorage.getItem(key) || "0") + 1; localStorage.setItem(key, String(n));
+      document.getElementById("patientName").value = `${sex === "male" ? "ชาย" : "หญิง"}ไม่ทราบชื่อ #${String(n).padStart(2, "0")}`;
+      selectGender(sex === "male" ? "ชาย" : "หญิง", document.getElementById(sex === "male" ? "g-male" : "g-female"));
     }
     function hideAllViews() { ["viewAuth", "viewSettings", "viewHospital", "viewForm", "viewTracking"].forEach(id => document.getElementById(id).classList.add("hidden")); }
     function checkSession() {
@@ -1052,15 +795,10 @@
         document.getElementById("userLabel").textContent = `• ${session.username}`;
         document.getElementById("sessionInfo").textContent = `ผู้ใช้งาน: ${session.username} | สถานะ: ยืนยัน OTP แล้ว`;
         document.getElementById("geminiKeyInput").value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
-        startLiveGpsWatch(); syncHospitalCoordsFromOsm(); showHospitalView();
+        startLiveGpsWatch(); showHospitalView();
       } else { hideAllViews(); document.getElementById("viewAuth").classList.remove("hidden"); }
     }
-    function switchAuthTab(tab) {
-      document.getElementById("tabRegister").classList.toggle("active", tab === "register");
-      document.getElementById("tabLogin").classList.toggle("active", tab === "login");
-      document.getElementById("formRegister").classList.toggle("hidden", tab !== "register");
-      document.getElementById("formLogin").classList.toggle("hidden", tab !== "login");
-    }
+    function switchAuthTab(tab) { document.getElementById("tabRegister").classList.toggle("active", tab === "register"); document.getElementById("tabLogin").classList.toggle("active", tab === "login"); document.getElementById("formRegister").classList.toggle("hidden", tab !== "register"); document.getElementById("formLogin").classList.toggle("hidden", tab !== "login"); }
     function requestOtp() {
       const u = document.getElementById("regUser").value.trim(), cid = document.getElementById("regCid").value.trim(), p = document.getElementById("regPass").value;
       if (!u || cid.length !== 13 || !p) { alert("กรอกข้อมูลให้ครบ"); return; }
@@ -1069,12 +807,11 @@
       reqs.unshift({ username: u, cid, password: p, otp: code, createdAt: new Date().toLocaleTimeString("th-TH") });
       localStorage.setItem("rescuelink_otp_requests", JSON.stringify(reqs));
       document.getElementById("otpStep").classList.remove("hidden");
-      alert("ส่งคำขอ OTP ไปยังระบบโรงพยาบาลแล้ว");
+      alert("ส่งคำขอ OTP แล้ว");
     }
     function verifyAndLogin() {
       const u = document.getElementById("regUser").value.trim(), cid = document.getElementById("regCid").value.trim(), otp = document.getElementById("regOtp").value.trim();
-      const reqs = JSON.parse(localStorage.getItem("rescuelink_otp_requests") || "[]");
-      const found = reqs.find(r => r.username === u && r.cid === cid && r.otp === otp);
+      const found = JSON.parse(localStorage.getItem("rescuelink_otp_requests") || "[]").find(r => r.username === u && r.cid === cid && r.otp === otp);
       if (!found) { alert("รหัส OTP ไม่ถูกต้อง"); return; }
       const users = JSON.parse(localStorage.getItem("rescuelink_responder_users") || "[]");
       users.push({ username: found.username, cid: found.cid, password: found.password });
@@ -1084,15 +821,11 @@
     }
     function loginExisting() {
       const u = document.getElementById("loginUser").value.trim(), p = document.getElementById("loginPass").value;
-      const users = JSON.parse(localStorage.getItem("rescuelink_responder_users") || "[]");
-      if (!users.find(x => x.username === u && x.password === p)) { alert("ข้อมูลไม่ถูกต้อง"); return; }
+      if (!JSON.parse(localStorage.getItem("rescuelink_responder_users") || "[]").find(x => x.username === u && x.password === p)) { alert("ข้อมูลไม่ถูกต้อง"); return; }
       localStorage.setItem("rescuelink_responder_session", JSON.stringify({ username: u, verified: true }));
       checkSession();
     }
-    function toggleSettings() {
-      prevView = ["viewHospital", "viewForm", "viewTracking"].find(id => !document.getElementById(id).classList.contains("hidden")) || "viewHospital";
-      hideAllViews(); document.getElementById("viewSettings").classList.remove("hidden");
-    }
+    function toggleSettings() { prevView = ["viewHospital", "viewForm", "viewTracking"].find(id => !document.getElementById(id).classList.contains("hidden")) || "viewHospital"; hideAllViews(); document.getElementById("viewSettings").classList.remove("hidden"); }
     function closeSettings() { hideAllViews(); document.getElementById(prevView).classList.remove("hidden"); }
     function logoutResponder() { localStorage.removeItem("rescuelink_responder_session"); window.location.replace("index.html?choose=1"); }
     function renderHospitals() {
@@ -1100,16 +833,14 @@
       let list = hospitals.map(h => ({ ...h, liveDist: currentOrigin ? haversineKm(currentOrigin, getHospitalCoord(h.id)) * 1.45 : h.dist }));
       if (q) list = list.filter(h => h.name.toLowerCase().includes(q));
       else { list.sort((a, b) => a.liveDist - b.liveDist); const within = list.filter(h => h.liveDist <= radiusKm); list = within.length ? within : list.slice(0, 3); }
-      list.sort((a, b) => a.liveDist - b.liveDist);
       document.getElementById("hospitalList").innerHTML = list.map(h => {
         const isFull = !!cap[h.id];
-        const badge = isFull ? `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#fee2e2;color:#dc2626;">🔴 เต็ม</span>` : `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#dcfce7;color:#16a34a;">🟢 พร้อมรับ</span>`;
-        return `<div class="hosp-card" onclick="selectHospital('${h.id}')"><div><div class="hosp-name">${h.name} <span style="font-size:11px;color:#64748b;">(${h.type})</span></div>${badge}</div><div class="hosp-dist">~${h.liveDist.toFixed(1)} km</div></div>`;
+        return `<div class="hosp-card" onclick="selectHospital('${h.id}')"><div><div class="hosp-name">${h.name} <span style="font-size:11px;color:#64748b;">(${h.type})</span></div><span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:${isFull ? "#fee2e2" : "#dcfce7"};color:${isFull ? "#dc2626" : "#16a34a"};">${isFull ? "🔴 เต็ม" : "🟢 พร้อมรับ"}</span></div><div class="hosp-dist">~${h.liveDist.toFixed(1)} km</div></div>`;
       }).join("");
     }
     function selectHospital(id) {
       const cap = getCapacityMap();
-      if (cap[id] && !confirm("โรงพยาบาลนี้แจ้งสถานะว่า 'เต็ม' ต้องการส่งเคสไปที่นี่ต่อหรือไม่?")) return;
+      if (cap[id] && !confirm("โรงพยาบาลนี้แจ้งว่า 'เต็ม' ต้องการส่งต่อหรือไม่?")) return;
       etaManualLock = false; selectedHosp = hospitals.find(h => h.id === id);
       document.getElementById("selectedHospName").textContent = selectedHosp.name;
       document.getElementById("capturedAt").value = new Date().toLocaleString("th-TH");
@@ -1117,69 +848,48 @@
       renderFeedback(); updateGpsEta(false);
     }
     function showHospitalView() { renderHospitals(); hideAllViews(); document.getElementById("viewHospital").classList.remove("hidden"); }
-    function selectTriage(level, btn) {
-      selectedTriage = level;
-      document.querySelectorAll(".triage-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      refreshAiMonitorPreview();
-    }
+    function selectTriage(level, btn) { selectedTriage = level; document.querySelectorAll(".triage-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); refreshAiMonitorPreview(); }
     function cycleNetwork() {
-      netMode = (netMode + 1) % 3;
-      const badge = document.getElementById("netBadge"); badge.className = "net-badge";
-      if (netMode === 0) { badge.textContent = "Online - Cloud"; syncHospitalCoordsFromOsm(); }
+      netMode = (netMode + 1) % 3; const badge = document.getElementById("netBadge"); badge.className = "net-badge";
+      if (netMode === 0) badge.textContent = "Online - Cloud";
       if (netMode === 1) { badge.textContent = "Offline - Radio"; badge.classList.add("net-offline"); }
       if (netMode === 2) { badge.textContent = "รอสัญญาณ"; badge.classList.add("net-no-signal"); }
     }
     function sendCase(isUpdate) {
-      const name = document.getElementById("patientName").value.trim(), incident = document.getElementById("incident").value.trim();
-      const vitalsVal = document.getElementById("vitals").value.trim();
+      const name = document.getElementById("patientName").value.trim(), incident = document.getElementById("incident").value.trim(), vitalsVal = document.getElementById("vitals").value.trim();
       if (!name || !incident || !selectedTriage) { alert("กรุณากรอกชื่อผู้ป่วย, เหตุการณ์ และระดับ Triage"); return; }
       if (!isUpdate && !vitalsVal) { alert("กรุณากรอกสัญญาณชีพก่อนส่งเคส"); document.getElementById("vitals").focus(); return; }
 
       const nowStr = new Date().toLocaleString("th-TH");
-      document.getElementById("capturedAt").value = nowStr;
       const cases = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]");
       const transport = netMode === 0 ? "Online-Cloud" : (netMode === 1 ? "Radio-Gateway" : "Queued-Offline");
       const dest = selectedHosp ? getHospitalCoord(selectedHosp.id) : getHospitalCoord("h1");
       const origin = currentOrigin || { lat: dest.lat + 0.025, lng: dest.lng + 0.022 };
       const distKm = Number(Math.max(0.1, haversineKm(origin, dest) * 1.45).toFixed(1));
+      const finalTriage = Number(selectedTriage || 4);
       let target = isUpdate ? cases.find(c => c.id === activeCaseId) : null, usedCode = activeCaseCode;
 
-      const finalVitals = vitalsVal;
-      const finalTriage = Number(selectedTriage || target?.triage || 4);
-      const photoChanged = Boolean(capturedPhotoUrl && target?.photoKey && capturedPhotoKey !== target.photoKey);
-      const effectivePhotoUrl = capturedPhotoUrl || (photoChanged ? "" : (target?.photoUrl || ""));
-      const effectivePhotoKey = capturedPhotoUrl ? capturedPhotoKey : (photoChanged ? "" : (target?.photoKey || ""));
-      const hasPhoto = Boolean(effectivePhotoUrl);
-      const finalAiImg = hasPhoto ? buildAiMonitorImageDataUrl(finalVitals, finalTriage, name) : "";
-      const vitalsEntry = { time: nowStr, triage: finalTriage, vitals: finalVitals, loc: document.getElementById("loc").value, transport };
+      const effectivePhotoUrl = capturedPhotoUrl || target?.photoUrl || "";
+      const effectivePhotoKey = capturedPhotoUrl ? capturedPhotoKey : (target?.photoKey || "");
+      const finalAiImg = (effectivePhotoUrl || vitalsVal) ? RescueLinkVision.buildMonitorCard(vitalsVal, finalTriage, name) : "";
+      const entry = { time: nowStr, triage: finalTriage, vitals: vitalsVal, loc: document.getElementById("loc").value, transport };
 
       if (isUpdate && target) {
-        const escalated = Number(selectedTriage) < Number(target.triage);
         Object.assign(target, {
-          triage: finalTriage, gender: document.getElementById("gender").value,
-          allergy: document.getElementById("allergy").value, disease: document.getElementById("disease").value,
-          pupils: document.getElementById("pupils").value, treatments: document.getElementById("treatments").value,
-          equipment: document.getElementById("equipment").value, notes: document.getElementById("notes").value,
-          regularMeds: document.getElementById("regularMeds").value, treatmentHistory: document.getElementById("treatmentHistory").value,
-          lastMeal: document.getElementById("lastMeal").value, eta: Number(document.getElementById("eta").value) || target.eta,
-          vitals: finalVitals, travelStatus: document.getElementById("travelStatus").value,
-          origin, dest, distanceKm: distKm, isRoadRoute: false,
-          photoUrl: effectivePhotoUrl, photoKey: effectivePhotoKey,
-          aiImageUrl: finalAiImg,
-          aiSummary: aiSummaryText || (finalAiImg ? `อ้างอิงค่าล่าสุด: ${finalVitals}` : ""),
+          triage: finalTriage, vitals: vitalsVal, loc: document.getElementById("loc").value,
+          eta: Number(document.getElementById("eta").value) || target.eta,
+          notes: document.getElementById("notes").value, origin, dest, distanceKm: distKm,
+          photoUrl: effectivePhotoUrl, photoKey: effectivePhotoKey, aiImageUrl: finalAiImg,
+          aiSummary: aiSummaryText || (finalAiImg ? `อ้างอิงค่าล่าสุด: ${vitalsVal}` : ""),
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"), transport, updatedAt: nowStr
         });
-        target.timeline = target.timeline || []; target.timeline.unshift(vitalsEntry);
-        if (escalated) target.acked = false;
+        target.timeline = target.timeline || []; target.timeline.unshift(entry);
       } else {
-        const newId = Date.now().toString();
-        usedCode = nextCaseCode(); activeCaseId = newId; activeCaseCode = usedCode; updateCaseChip();
+        const newId = Date.now().toString(); usedCode = nextCaseCode(); activeCaseId = newId; activeCaseCode = usedCode; updateCaseChip();
         cases.unshift({
           id: newId, caseCode: usedCode, hospital: selectedHosp ? selectedHosp.name : "-",
-          patientName: name, gender: document.getElementById("gender").value, incident,
-          triage: finalTriage, bodyInfo: document.getElementById("bodyInfo").value,
-          loc: document.getElementById("loc").value, vitals: finalVitals,
+          patientName: name, gender: document.getElementById("gender").value, incident, triage: finalTriage,
+          bodyInfo: document.getElementById("bodyInfo").value, loc: document.getElementById("loc").value, vitals: vitalsVal,
           allergy: document.getElementById("allergy").value, regularMeds: document.getElementById("regularMeds").value,
           treatmentHistory: document.getElementById("treatmentHistory").value, lastMeal: document.getElementById("lastMeal").value,
           disease: document.getElementById("disease").value, equipment: document.getElementById("equipment").value,
@@ -1187,10 +897,10 @@
           moi: document.getElementById("moi").value, eta: Number(document.getElementById("eta").value) || 5,
           distanceKm: distKm, isRoadRoute: false, origin, dest,
           photoUrl: effectivePhotoUrl, photoKey: effectivePhotoKey, aiImageUrl: finalAiImg,
-          aiSummary: aiSummaryText || (finalAiImg ? `อ้างอิงค่าล่าสุด: ${finalVitals}` : ""),
+          aiSummary: aiSummaryText || (finalAiImg ? `อ้างอิงค่าล่าสุด: ${vitalsVal}` : ""),
           gpsUpdatedAt: new Date().toLocaleTimeString("th-TH"), travelStatus: document.getElementById("travelStatus").value,
           capturedAt: nowStr, updatedAt: nowStr, notes: document.getElementById("notes").value,
-          transport, acked: false, status: "en_route", timeline: [vitalsEntry], messages: []
+          transport, acked: false, status: "en_route", timeline: [entry], messages: []
         });
       }
       localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
@@ -1200,13 +910,7 @@
     function openTrackingView() {
       hideAllViews(); document.getElementById("viewTracking").classList.remove("hidden");
       const c = JSON.parse(localStorage.getItem("rescuelink_cases") || "[]").find(x => x.id === activeCaseId);
-      if (c) {
-        selectedTriage = c.triage;
-        document.getElementById("updVitals").value = c.vitals || "";
-        document.getElementById("updLoc").value = c.loc || "Alert";
-        document.getElementById("updEta").value = c.eta || 5;
-        document.getElementById("updNotes").value = c.notes || "";
-      }
+      if (c) { selectedTriage = c.triage; document.getElementById("updVitals").value = c.vitals || ""; document.getElementById("updLoc").value = c.loc || "Alert"; document.getElementById("updEta").value = c.eta || 5; document.getElementById("updNotes").value = c.notes || ""; }
       renderTrackingView(); drawRouteFromCase(true);
     }
     function renderTrackingView() {
@@ -1221,9 +925,7 @@
       const badge = document.getElementById("trackAckBadge");
       badge.textContent = c.status === "completed" ? "✅ รับตัวแล้ว" : (c.acked ? "✅ รับทราบแล้ว" : "⏳ รอรับทราบ");
       badge.classList.toggle("acked", c.status === "completed" || !!c.acked);
-      document.getElementById("trackFeedbackList").innerHTML = (c.messages && c.messages.length)
-        ? c.messages.map(m => `<div class="feedback-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("")
-        : `<div class="feedback-item">ยังไม่มีข้อความตอบกลับจากโรงพยาบาล</div>`;
+      document.getElementById("trackFeedbackList").innerHTML = (c.messages && c.messages.length) ? c.messages.map(m => `<div class="feedback-item"><strong>${m.type}:</strong> ${m.text}</div>`).join("") : `<div class="feedback-item">ยังไม่มีข้อความตอบกลับจากโรงพยาบาล</div>`;
       drawRouteFromCase(false);
     }
     function sendUpdateFromTracking() {
@@ -1232,22 +934,14 @@
       const target = cases.find(c => c.id === activeCaseId);
       if (!target) return;
       const nowStr = new Date().toLocaleString("th-TH");
-      const newTriage = Number(selectedTriage || target.triage || 5);
-      const escalated = newTriage < Number(target.triage);
-      target.triage = newTriage;
+      target.triage = Number(selectedTriage || target.triage || 5);
       target.vitals = document.getElementById("updVitals").value.trim() || target.vitals;
       target.loc = document.getElementById("updLoc").value;
       target.eta = Number(document.getElementById("updEta").value) || target.eta;
-      const note = document.getElementById("updNotes").value.trim();
-      if (note) target.notes = note;
-      if (target.photoUrl || target.aiImageUrl) {
-        target.aiImageUrl = buildAiMonitorImageDataUrl(target.vitals, newTriage, target.patientName);
-        target.aiSummary = `อ้างอิงค่าล่าสุด: ${target.vitals}`;
-      }
+      const note = document.getElementById("updNotes").value.trim(); if (note) target.notes = note;
+      target.aiImageUrl = RescueLinkVision.buildMonitorCard(target.vitals, target.triage, target.patientName);
+      target.aiSummary = `อ้างอิงค่าล่าสุด: ${target.vitals}`;
       target.updatedAt = nowStr;
-      target.timeline = target.timeline || [];
-      target.timeline.unshift({ time: nowStr, triage: newTriage, vitals: target.vitals, loc: target.loc, transport: target.transport || "Online-Cloud" });
-      if (escalated) target.acked = false;
       localStorage.setItem("rescuelink_cases", JSON.stringify(cases));
       const box = document.getElementById("trackAlert"); box.classList.remove("hidden"); box.textContent = `อัปเดตอาการเคส ${target.caseCode} แล้ว (${nowStr})`;
       renderTrackingView();
@@ -1255,15 +949,8 @@
     function editFullForm() { hideAllViews(); document.getElementById("viewForm").classList.remove("hidden"); }
     function startNewCase() {
       activeCaseId = null; activeCaseCode = null; selectedTriage = null; etaManualLock = false;
-      capturedPhotoUrl = ""; capturedPhotoKey = ""; aiMonitorImageUrl = ""; aiSummaryText = "";
-      document.getElementById("aiPhotoInput").value = "";
-      document.getElementById("aiPhotoPreview").classList.add("hidden");
-      document.getElementById("aiMonitorPreview").classList.add("hidden");
-      document.getElementById("aiPhotoStatus").textContent = "อัปโหลดรูปจอมอนิเตอร์ ระบบจะอ่านด้วย Vision AI แล้วเติมค่าให้อัตโนมัติ";
-      document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
-      selectGender("ไม่ทราบ", document.getElementById("g-unknown"));
-      selectLoc("Alert", document.getElementById("loc-Alert"));
-      ["patientName","incident","bodyInfo","vitals","allergy","regularMeds","treatmentHistory","lastMeal","disease","equipment","pupils","treatments","moi","notes"].forEach(id => { document.getElementById(id).value = ""; });
+      clearPhotoAndVitals();
+      ["patientName","incident","bodyInfo","allergy","regularMeds","treatmentHistory","lastMeal","disease","equipment","pupils","treatments","moi","notes"].forEach(id => { document.getElementById(id).value = ""; });
       updateCaseChip(); showHospitalView();
     }
     function renderFeedback() {

@@ -1098,10 +1098,21 @@
     function renderHospitals() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase(), cap = getCapacityMap();
       let list = hospitals.map(h => ({ ...h, liveDist: currentOrigin ? haversineKm(currentOrigin, getHospitalCoord(h.id)) * 1.45 : h.dist }));
-      if (q) list = list.filter(h => h.name.toLowerCase().includes(q));
-      else { list.sort((a, b) => a.liveDist - b.liveDist); const within = list.filter(h => h.liveDist <= radiusKm); list = within.length ? within : list.slice(0, 3); }
+      if (q) {
+        list = list.filter(h => h.name.toLowerCase().includes(q));
+      } else {
+        list.sort((a, b) => a.liveDist - b.liveDist);
+        if (radiusKm < 999) {
+          list = list.filter(h => h.liveDist <= radiusKm);
+        }
+      }
       list.sort((a, b) => a.liveDist - b.liveDist);
-      document.getElementById("hospitalList").innerHTML = list.map(h => {
+      const box = document.getElementById("hospitalList");
+      if (!list.length) {
+        box.innerHTML = `<div class="card-box" style="text-align:center;color:#475569;">ไม่พบโรงพยาบาลในรัศมี ${radiusKm} km<br><button class="btn-small" style="margin-top:8px;" onclick="setRadiusFilter(999)">แสดงโรงพยาบาลทั้งหมด</button></div>`;
+        return;
+      }
+      box.innerHTML = list.map(h => {
         const isFull = !!cap[h.id];
         const badge = isFull ? `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#fee2e2;color:#dc2626;">🔴 เต็ม</span>` : `<span style="display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#dcfce7;color:#16a34a;">🟢 พร้อมรับ</span>`;
         return `<div class="hosp-card" onclick="selectHospital('${h.id}')"><div><div class="hosp-name">${h.name} <span style="font-size:11px;color:#64748b;">(${h.type})</span></div>${badge}</div><div class="hosp-dist">~${h.liveDist.toFixed(1)} km</div></div>`;
